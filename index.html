@@ -33,12 +33,12 @@
      <p class="text-sm text-slate-400 mt-1">Анонимные письма и итоги года от друзей</p>
    </div>
 
-   <!-- Блок с личной ссылкой -->
+   <!-- Блок с личной ссылкой (исправленный формат с /app) -->
    <div class="glass rounded-2xl p-4 space-y-3">
      <div class="text-xs font-semibold uppercase tracking-wider text-indigo-400">Твоя личная ссылка</div>
      <p class="text-sm text-slate-300">Размести её в профиле, сторис или Telegram-канале, чтобы получать анонимные сообщения:</p>
      <div class="flex items-center gap-2 bg-slate-900/90 p-2.5 rounded-xl border border-slate-700">
-       <input id="myRefLink" type="text" readonly value="https://t.me/anonimkalover_bot?startapp=0"
+       <input id="myRefLink" type="text" readonly value="https://t.me/anonimkalover_bot/app?startapp=0"
          class="bg-transparent text-xs text-slate-200 w-full outline-none select-all" />
        <button onclick="copyLink()" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 rounded-lg text-xs font-medium shrink-0 transition">
          Копировать
@@ -73,7 +73,6 @@
      <p class="text-sm text-slate-400 mt-1">Получатель увидит текст, но не узнает, кто его отправил</p>
    </div>
 
-   <!-- Быстрые новогодние темы -->
    <div class="flex flex-wrap gap-2">
      <button onclick="setQuickText('🎁 Что пожелаешь мне в новом 2027 году?')" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-1.5 rounded-full border border-slate-700">
        🎁 Пожелание на 2027
@@ -117,7 +116,6 @@
      <span class="mt-0.5">Поделиться</span>
    </button>
  </div>
-
  <!-- Модальное окно оплаты подсказки -->
  <div id="payModal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-4">
    <div class="glass w-full max-w-md rounded-3xl p-5 space-y-4 border border-slate-700">
@@ -175,8 +173,8 @@
 
    let selectedMessageId = null;
 
-   // Исправленная прямая ссылка без лишнего /app
-   const refLink = `https://t.me/${BOT_USERNAME}?startapp=${currentUser.id}`;
+   // Исправленная прямая ссылка с /app
+   const refLink = `https://t.me/${BOT_USERNAME}/app?startapp=${currentUser.id}`;
    document.getElementById("myRefLink").value = refLink;
 
    // Если перешли по чужой ссылке — сразу открываем экран отправки письма
@@ -205,26 +203,23 @@
              <div class="text-2xl">🎄</div>
              <div class="text-sm font-medium text-slate-200">Пока нет писем</div>
              <p class="text-xs text-slate-400">Поделись своей ссылкой в сторис или профиле, чтобы получить первые тайные сообщения!</p>
-           </div>
-         `;
+           </div>`;
          return;
        }
 
        list.innerHTML = "";
        snapshot.forEach((docSnap) => {
          const msg = docSnap.data();
-         const dateStr = msg.createdAt
-           ? new Date(msg.createdAt.toDate()).toLocaleString("ru-RU", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })
-           : "Только что";
+         const dateStr = msg.createdAt ? new Date(msg.createdAt.toDate()).toLocaleString("ru-RU", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "Только что";
 
          const card = document.createElement("div");
          card.className = "glass rounded-2xl p-4 space-y-3";
          card.innerHTML = `
-           <div class="flex items-center justify-between text-xs text-slate-400">
+           <div class="flex justify-between items-center text-xs text-slate-400">
              <span>🎄 Тайное письмо</span>
              <span>${dateStr}</span>
            </div>
-           <p class="text-sm text-white leading-relaxed break-words">${escapeHtml(msg.text)}</p>
+           <p class="text-sm text-white leading-relaxed">${escapeHtml(msg.text)}</p>
            ${msg.unlocked
              ? `<div class="bg-emerald-950/60 border border-emerald-700/50 rounded-xl p-2.5 text-xs text-emerald-300">
                   🔓 <b>Подсказка:</b> ${escapeHtml(msg.hint)}
@@ -238,11 +233,7 @@
        });
      }, (error) => {
        console.error(error);
-       document.getElementById("messagesList").innerHTML = `
-         <div class="glass rounded-2xl p-4 text-center text-xs text-amber-300">
-           Подключите ключи Firebase в коде, чтобы загрузить письма.
-         </div>
-       `;
+       document.getElementById("messagesList").innerHTML = `<div class="glass rounded-2xl p-4 text-xs text-rose-400">Подключите ключи Firebase или создайте индекс в Firestore, чтобы загрузить письма.</div>`;
      });
    }
 
