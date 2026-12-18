@@ -49,7 +49,7 @@
      </button>
    </div>
 
-   <!-- Список входящих писем -->
+   <!-- Список входящих вопросов -->
    <div class="space-y-3">
      <div class="flex items-center justify-between">
        <h2 class="text-base font-semibold">Входящие сообщения</h2>
@@ -74,7 +74,7 @@
    </div>
 
    <div class="glass rounded-2xl p-4 space-y-4">
-     <textarea id="questionInput" rows="4" maxlength="500"
+     <textarea id="questionInput" rows="5" maxlength="500"
        placeholder="Напиши пожелание, вопрос или признание..."
        class="w-full bg-slate-900/90 border border-slate-700 rounded-xl p-3 text-sm text-white placeholder-slate-500 outline-none focus:border-indigo-500"></textarea>
 
@@ -99,74 +99,68 @@
      <span class="mt-0.5">Поделиться</span>
    </button>
  </div>
- <!-- Модальное окно выбора подсказки и оплаты -->
+ <!-- Модальное окно оплаты подсказок -->
  <div id="payModal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-4">
    <div class="glass w-full max-w-md rounded-3xl p-5 space-y-4 border border-slate-700 max-h-[90vh] overflow-y-auto">
      <div class="flex justify-between items-center">
        <h3 class="text-lg font-bold">Узнать отправителя 🕵️‍♂️</h3>
        <button onclick="closePayModal()" class="text-slate-400 hover:text-white text-xl">&times;</button>
      </div>
-     <p class="text-xs text-slate-300">Выбери, какую информацию об авторе письма открыть:</p>
+     <p class="text-xs text-slate-300 leading-relaxed">
+       Выбери уровень подсказки. Оплата доступна в Telegram Stars, по СБП или банковской картой РФ.
+     </p>
 
-     <!-- Выбор уровня подсказки -->
-     <div class="space-y-2" id="tariffOptions">
-       <label class="flex items-center justify-between p-3 rounded-xl bg-slate-800/80 border border-slate-700 cursor-pointer hover:border-indigo-500">
-         <div class="flex items-center gap-2.5">
-           <input type="radio" name="hintTier" value="time" data-stars="5" data-rub="19" checked class="text-indigo-500" />
-           <div>
-             <div class="text-sm font-medium text-white">🕒 Точное время отправки</div>
-             <div class="text-[11px] text-slate-400">Дата и время до секунды</div>
-           </div>
+     <div class="space-y-3 pt-1">
+       <!-- Тариф 1: 5 Stars -->
+       <div class="bg-slate-900/80 border border-slate-700/80 rounded-2xl p-3 space-y-2">
+         <div class="flex justify-between items-center">
+           <span class="text-xs font-semibold text-slate-200">⏱ Время отправления</span>
+           <span class="text-xs font-bold text-amber-400">5 ⭐ / 19 ₽</span>
          </div>
-         <span class="text-xs font-bold text-amber-300 bg-amber-500/20 px-2.5 py-1 rounded-lg">5 ⭐ / 19 ₽</span>
-       </label>
-
-       <label class="flex items-center justify-between p-3 rounded-xl bg-slate-800/80 border border-slate-700 cursor-pointer hover:border-indigo-500">
-         <div class="flex items-center gap-2.5">
-           <input type="radio" name="hintTier" value="device" data-stars="10" data-rub="29" class="text-indigo-500" />
-           <div>
-             <div class="text-sm font-medium text-white">📱 Время + статус Premium</div>
-             <div class="text-[11px] text-slate-400">Время отправки, наличие Premium и язык</div>
-           </div>
+         <div class="grid grid-cols-3 gap-1.5">
+           <button onclick="startPayment('time_5', 'stars')" class="py-1.5 rounded-lg bg-amber-500/20 border border-amber-500/40 text-[11px] font-semibold text-amber-300">5 Stars</button>
+           <button onclick="startPayment('time_5', 'sbp')" class="py-1.5 rounded-lg bg-emerald-500/20 border border-emerald-500/40 text-[11px] font-semibold text-emerald-300">СБП 19 ₽</button>
+           <button onclick="startPayment('time_5', 'card')" class="py-1.5 rounded-lg bg-indigo-500/20 border border-indigo-500/40 text-[11px] font-semibold text-indigo-300">Карта 19 ₽</button>
          </div>
-         <span class="text-xs font-bold text-amber-300 bg-amber-500/20 px-2.5 py-1 rounded-lg">10 ⭐ / 29 ₽</span>
-       </label>
+       </div>
 
-       <label class="flex items-center justify-between p-3 rounded-xl bg-slate-800/80 border border-slate-700 cursor-pointer hover:border-indigo-500">
-         <div class="flex items-center gap-2.5">
-           <input type="radio" name="hintTier" value="letter" data-stars="25" data-rub="59" class="text-indigo-500" />
-           <div>
-             <div class="text-sm font-medium text-white" id="letterTierTitle">🔤 Открыть 1-ю букву имени</div>
-             <div class="text-[11px] text-slate-400" id="letterTierDesc">Каждая следующая буква — тоже 25 ⭐</div>
-           </div>
+       <!-- Тариф 2: 10 Stars -->
+       <div class="bg-slate-900/80 border border-slate-700/80 rounded-2xl p-3 space-y-2">
+         <div class="flex justify-between items-center">
+           <span class="text-xs font-semibold text-slate-200">⏱ Время + статус Premium и язык</span>
+           <span class="text-xs font-bold text-amber-400">10 ⭐ / 29 ₽</span>
          </div>
-         <span class="text-xs font-bold text-amber-300 bg-amber-500/20 px-2.5 py-1 rounded-lg">25 ⭐ / 59 ₽</span>
-       </label>
-
-       <label class="flex items-center justify-between p-3 rounded-xl bg-gradient-to-r from-indigo-900/60 to-pink-900/60 border border-pink-500/50 cursor-pointer">
-         <div class="flex items-center gap-2.5">
-           <input type="radio" name="hintTier" value="full" data-stars="100" data-rub="199" class="text-pink-500" />
-           <div>
-             <div class="text-sm font-bold text-white">🔓 Полное раскрытие автора</div>
-             <div class="text-[11px] text-pink-200">Полное имя, @username и ID отправителя</div>
-           </div>
+         <div class="grid grid-cols-3 gap-1.5">
+           <button onclick="startPayment('time_meta_10', 'stars')" class="py-1.5 rounded-lg bg-amber-500/20 border border-amber-500/40 text-[11px] font-semibold text-amber-300">10 Stars</button>
+           <button onclick="startPayment('time_meta_10', 'sbp')" class="py-1.5 rounded-lg bg-emerald-500/20 border border-emerald-500/40 text-[11px] font-semibold text-emerald-300">СБП 29 ₽</button>
+           <button onclick="startPayment('time_meta_10', 'card')" class="py-1.5 rounded-lg bg-indigo-500/20 border border-indigo-500/40 text-[11px] font-semibold text-indigo-300">Карта 29 ₽</button>
          </div>
-         <span class="text-xs font-bold text-white bg-pink-600 px-2.5 py-1 rounded-lg">100 ⭐ / 199 ₽</span>
-       </label>
-     </div>
+       </div>
 
-     <!-- Способы оплаты -->
-     <div class="space-y-2 pt-2 border-t border-slate-700/80">
-       <button onclick="payWithStars()" class="w-full py-3 px-4 rounded-xl bg-amber-500/20 border border-amber-500/50 hover:bg-amber-500/30 flex items-center justify-center gap-2 transition">
-         <span class="font-semibold text-sm text-amber-300">⭐ Оплатить Telegram Stars</span>
-       </button>
-       <div class="grid grid-cols-2 gap-2">
-         <button onclick="payWithRub('sbp')" class="py-2.5 px-3 rounded-xl bg-emerald-500/20 border border-emerald-500/50 hover:bg-emerald-500/30 text-xs font-semibold text-emerald-300 transition">
-           ⚡ СБП (QR-код)
-         </button>
-         <button onclick="payWithRub('card')" class="py-2.5 px-3 rounded-xl bg-indigo-500/20 border border-indigo-500/50 hover:bg-indigo-500/30 text-xs font-semibold text-indigo-300 transition">
-           💳 Карта РФ
-         </button>
+       <!-- Тариф 3: 25 Stars -->
+       <div class="bg-slate-900/80 border border-slate-700/80 rounded-2xl p-3 space-y-2">
+         <div class="flex justify-between items-center">
+           <span class="text-xs font-semibold text-slate-200">🔤 Открыть 1-ю (или следующую) букву имени</span>
+           <span class="text-xs font-bold text-amber-400">25 ⭐ / 59 ₽</span>
+         </div>
+         <div class="grid grid-cols-3 gap-1.5">
+           <button onclick="startPayment('letter_25', 'stars')" class="py-1.5 rounded-lg bg-amber-500/20 border border-amber-500/40 text-[11px] font-semibold text-amber-300">25 Stars</button>
+           <button onclick="startPayment('letter_25', 'sbp')" class="py-1.5 rounded-lg bg-emerald-500/20 border border-emerald-500/40 text-[11px] font-semibold text-emerald-300">СБП 59 ₽</button>
+           <button onclick="startPayment('letter_25', 'card')" class="py-1.5 rounded-lg bg-indigo-500/20 border border-indigo-500/40 text-[11px] font-semibold text-indigo-300">Карта 59 ₽</button>
+         </div>
+       </div>
+
+       <!-- Тариф 4: 100 Stars -->
+       <div class="bg-gradient-to-r from-indigo-950/90 to-pink-950/90 border border-pink-500/50 rounded-2xl p-3 space-y-2">
+         <div class="flex justify-between items-center">
+           <span class="text-xs font-bold text-pink-200">🔓 Полное раскрытие (Имя, @username, ID)</span>
+           <span class="text-xs font-bold text-pink-300">100 ⭐ / 199 ₽</span>
+         </div>
+         <div class="grid grid-cols-3 gap-1.5">
+           <button onclick="startPayment('full_100', 'stars')" class="py-1.5 rounded-lg bg-amber-500 text-slate-950 text-[11px] font-bold">100 Stars</button>
+           <button onclick="startPayment('full_100', 'sbp')" class="py-1.5 rounded-lg bg-emerald-500 text-slate-950 text-[11px] font-bold">СБП 199 ₽</button>
+           <button onclick="startPayment('full_100', 'card')" class="py-1.5 rounded-lg bg-indigo-500 text-white text-[11px] font-bold">Карта 199 ₽</button>
+         </div>
        </div>
      </div>
    </div>
@@ -175,40 +169,32 @@
  <!-- Подключение Firebase Firestore -->
  <script type="module">
    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-   import { getFirestore, collection, addDoc, query, where, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+   import { getFirestore, collection, addDoc, query, where, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-   // ВСТАВЬТЕ СЮДА ВАШИ ДАННЫЕ ИЗ НАСТРОЕК ПРОЕКТА FIREBASE:
    const firebaseConfig = {
-     apiKey: "ВАШ_API_KEY",
-     authDomain: "ВАШ_PROJECT_ID.firebaseapp.com",
-     projectId: "ВАШ_PROJECT_ID",
-     storageBucket: "ВАШ_PROJECT_ID.appspot.com",
-     messagingSenderId: "ВАШ_SENDER_ID",
-     appId: "ВАШ_APP_ID"
+     apiKey: "AIzaSyAIC1aYmbC0zeY5-hGhYVLv7u-BVlpMsWM",
+     authDomain: "anonimi-a234d.firebaseapp.com",
+     projectId: "anonimi-a234d",
+     storageBucket: "anonimi-a234d.firebasestorage.app",
+     messagingSenderId: "84306555594",
+     appId: "1:84306555594:web:9cc3be764fb71af94bba33",
+     measurementId: "G-XMF4MLBRQ5"
    };
 
    const app = initializeApp(firebaseConfig);
    const db = getFirestore(app);
 
-   const tg = window.Telegram?.WebApp;
-   if (tg) {
-     tg.ready();
-     tg.expand();
-   }
-
-   function notify(msg) {
-     if (tg && tg.showAlert) tg.showAlert(msg);
-     else alert(msg);
-   }
+   const tg = window.Telegram.WebApp;
+   tg.ready();
+   tg.expand();
 
    const BOT_USERNAME = "anonimkalover_bot";
    const API_BASE_URL = "https://your-backend-domain.ru";
 
-   const currentUser = tg?.initDataUnsafe?.user || { id: 100001, first_name: "Гость", username: "", is_premium: false, language_code: "ru" };
-   const startParam = tg?.initDataUnsafe?.start_param || new URLSearchParams(window.location.search).get("startapp");
+   const currentUser = tg.initDataUnsafe?.user || { id: 100001, first_name: "Гость", username: "", is_premium: false, language_code: "ru" };
+   const startParam = tg.initDataUnsafe?.start_param || new URLSearchParams(window.location.search).get("startapp");
 
    let selectedMessageId = null;
-   let messagesCache = {};
 
    const refLink = `https://t.me/${BOT_USERNAME}/app?startapp=${currentUser.id}`;
    document.getElementById("myRefLink").value = refLink;
@@ -241,37 +227,28 @@
        }
 
        const docs = [];
-       messagesCache = {};
-       snapshot.forEach((docSnap) => {
-         const data = { id: docSnap.id, ...docSnap.data() };
-         docs.push(data);
-         messagesCache[docSnap.id] = data;
-       });
-       docs.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+       snapshot.forEach((d) => docs.push({ id: d.id, ...d.data() }));
+       docs.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
 
        list.innerHTML = "";
        docs.forEach((msg) => {
-         const dateShort = msg.timestamp
-           ? new Date(msg.timestamp).toLocaleDateString("ru-RU", { day: "2-digit", month: "2-digit" })
-           : "Сегодня";
+         const exactTime = msg.createdAt
+           ? new Date(msg.createdAt.toDate()).toLocaleString("ru-RU", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit" })
+           : "Только что";
 
-         // Сбор открытых подсказок для карточки
-         let unlockedBadges = [];
+         const unlockedBlocks = [];
          if (msg.unlockedTime) {
-           const exactTime = new Date(msg.timestamp).toLocaleString("ru-RU", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit" });
-           unlockedBadges.push(`🕒 Отправлено: ${exactTime}`);
+           unlockedBlocks.push(`⏱ <b>Отправлено:</b> ${exactTime}`);
          }
-         if (msg.unlockedDevice) {
-           unlockedBadges.push(`📱 ${msg.deviceInfo || "Статус уточняется"}`);
+         if (msg.unlockedMeta) {
+           unlockedBlocks.push(`📱 <b>Аккаунт:</b> ${escapeHtml(msg.metaInfo || "Нет данных")}`);
          }
-         if (msg.revealedLettersCount > 0 && msg.senderName) {
-           const part = msg.senderName.slice(0, msg.revealedLettersCount);
-           const starsMask = "*".repeat(Math.max(0, msg.senderName.length - msg.revealedLettersCount));
-           unlockedBadges.push(`🔤 Имя: ${part}${starsMask}`);
+         if ((msg.revealedLetters || 0) > 0 && msg.senderName) {
+           const shown = msg.senderName.slice(0, msg.revealedLetters);
+           unlockedBlocks.push(`🔤 <b>Открытые буквы имени (${msg.revealedLetters}):</b> ${escapeHtml(shown)}***`);
          }
          if (msg.unlockedFull) {
-           const uTag = msg.senderUsername ? ` (@${msg.senderUsername})` : "";
-           unlockedBadges.push(`🔓 Автор: ${msg.senderName || "Без имени"}${uTag} [ID: ${msg.senderId}]`);
+           unlockedBlocks.push(`🔓 <b>Отправитель:</b> ${escapeHtml(msg.fullSenderInfo || "Скрыт")}`);
          }
 
          const card = document.createElement("div");
@@ -279,12 +256,12 @@
          card.innerHTML = `
            <div class="flex justify-between items-center text-xs text-slate-400">
              <span>🎄 Тайное письмо</span>
-             <span>${dateShort}</span>
+             <span>${msg.unlockedTime ? exactTime : "Время скрыто"}</span>
            </div>
            <p class="text-sm text-white leading-relaxed">${escapeHtml(msg.text)}</p>
-           ${unlockedBadges.length > 0
+           ${unlockedBlocks.length > 0
              ? `<div class="bg-emerald-950/60 border border-emerald-700/50 rounded-xl p-2.5 text-xs text-emerald-300 space-y-1">
-                  ${unlockedBadges.map(b => `<div>${escapeHtml(b)}</div>`).join("")}
+                  ${unlockedBlocks.map(b => `<div>${b}</div>`).join("")}
                 </div>`
              : ""
            }
@@ -299,7 +276,7 @@
        });
      }, (error) => {
        console.error(error);
-       document.getElementById("messagesList").innerHTML = `<div class="glass rounded-2xl p-4 text-xs text-rose-400">Ошибка базы: ${escapeHtml(error.message)}</div>`;
+       document.getElementById("messagesList").innerHTML = `<div class="glass rounded-2xl p-4 text-xs text-rose-400">Ошибка загрузки Firestore: ${escapeHtml(error.message)}</div>`;
      });
    }
 
@@ -308,43 +285,44 @@
      const btn = document.getElementById("sendBtn");
      const text = input.value.trim();
 
-     if (!text) return notify("Напишите текст письма!");
+     if (!text) return tg.showAlert("Напишите текст письма!");
 
      btn.disabled = true;
      btn.innerText = "Отправка...";
 
-     const fullName = [currentUser.first_name, currentUser.last_name].filter(Boolean).join(" ") || "Аноним";
-     const premiumText = currentUser.is_premium ? "есть Telegram Premium" : "без Premium";
-     const langText = currentUser.language_code ? `, язык: ${currentUser.language_code.toUpperCase()}` : "";
+     const senderName = currentUser.first_name || "Без имени";
+     const senderUsername = currentUser.username ? `@${currentUser.username}` : "нет юзернейма";
+     const premiumText = currentUser.is_premium ? "Telegram Premium" : "обычный аккаунт";
+     const langText = currentUser.language_code ? `язык: ${currentUser.language_code.toUpperCase()}` : "";
+
+     const timeoutPromise = new Promise((_, reject) =>
+       setTimeout(() => reject(new Error("Таймаут 10 сек: проверьте Rules в Firebase или интернет")), 10000)
+     );
 
      try {
-       const writePromise = addDoc(collection(db, "messages"), {
-         recipientId: String(startParam),
-         senderId: String(currentUser.id),
-         senderName: fullName,
-         senderUsername: currentUser.username || "",
-         deviceInfo: `${premiumText}${langText}`,
-         text: text,
-         timestamp: Date.now(),
-         unlockedTime: false,
-         unlockedDevice: false,
-         revealedLettersCount: 0,
-         unlockedFull: false
-       });
+       await Promise.race([
+         addDoc(collection(db, "messages"), {
+           recipientId: String(startParam),
+           senderId: String(currentUser.id),
+           senderName: senderName,
+           metaInfo: `${premiumText}, ${langText}`,
+           fullSenderInfo: `${senderName} (${senderUsername}, ID: ${currentUser.id})`,
+           text: text,
+           unlockedTime: false,
+           unlockedMeta: false,
+           revealedLetters: 0,
+           unlockedFull: false,
+           createdAt: serverTimestamp()
+         }),
+         timeoutPromise
+       ]);
 
-       const timeoutPromise = new Promise((_, reject) =>
-         setTimeout(() => reject(new Error("Таймаут соединения с Firebase (проверьте ключи или правила Firestore)")), 10000)
-       );
-
-       await Promise.race([writePromise, timeoutPromise]);
-
-       tg?.HapticFeedback?.notificationOccurred("success");
+       tg.HapticFeedback?.notificationOccurred("success");
        input.value = "";
-       notify("Тайное письмо отправлено! 🎄 Теперь создай свою ссылку.");
+       tg.showAlert("Тайное письмо отправлено! 🎄 Теперь создай свою ссылку.");
        window.switchToInbox();
      } catch (e) {
-       console.error(e);
-       notify("Не удалось отправить: " + (e.message || "ошибка сети"));
+       tg.showAlert("Не удалось отправить: " + (e.message || "ошибка сети"));
      } finally {
        btn.disabled = false;
        btn.innerText = "Отправить анонимно 🚀";
@@ -353,17 +331,13 @@
 
    window.copyLink = function () {
      navigator.clipboard.writeText(refLink);
-     tg?.HapticFeedback?.impactOccurred("light");
-     notify("Ссылка скопирована! Вставьте её в профиль или сторис.");
+     tg.HapticFeedback?.impactOccurred("light");
+     tg.showAlert("Ссылка скопирована! Вставьте её в профиль или сторис.");
    };
 
    window.shareLink = function () {
      const shareText = encodeURIComponent("Напиши мне анонимно всё, что думаешь обо мне в уходящем году 🎄👇");
-     if (tg?.openTelegramLink) {
-       tg.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(refLink)}&text=${shareText}`);
-     } else {
-       window.open(`https://t.me/share/url?url=${encodeURIComponent(refLink)}&text=${shareText}`, "_blank");
-     }
+     tg.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(refLink)}&text=${shareText}`);
    };
 
    window.switchToInbox = function () {
@@ -374,9 +348,6 @@
 
    window.openPayModal = function (msgId) {
      selectedMessageId = msgId;
-     const msg = messagesCache[msgId] || {};
-     const nextLetterNum = (msg.revealedLettersCount || 0) + 1;
-     document.getElementById("letterTierTitle").innerText = `🔤 Открыть ${nextLetterNum}-ю букву имени`;
      document.getElementById("payModal").classList.remove("hidden");
    };
 
@@ -384,23 +355,8 @@
      document.getElementById("payModal").classList.add("hidden");
    };
 
-   function getSelectedTier() {
-     const el = document.querySelector('input[name="hintTier"]:checked');
-     return {
-       tier: el.value,
-       stars: Number(el.dataset.stars),
-       rub: Number(el.dataset.rub)
-     };
-   }
-
-   window.payWithStars = async function () {
-     const { tier, stars } = getSelectedTier();
-     notify(`Запрос оплаты ${stars} Stars за опцию «${tier}» готов. Подключите бэкенд-сервер для выставления счёта.`);
-   };
-
-   window.payWithRub = async function (method) {
-     const { tier, rub } = getSelectedTier();
-     notify(`Запрос оплаты ${rub} ₽ (${method.toUpperCase()}) за опцию «${tier}» готов. Подключите ЮKassa на бэкенде.`);
+   window.startPayment = async function (tariff, method) {
+     tg.showAlert(`Выбран тариф: ${tariff} (${method}). Подключите Python-сервер (${API_BASE_URL}) для проведения платежа.`);
    };
 
    function escapeHtml(str) {
