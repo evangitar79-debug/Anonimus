@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Тайный Санта 🎄 Анонимные вопросы</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      background-color: #0f172a;
+      color: #f8fafc;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .glass {
+      background: rgba(30, 41, 59, 0.75);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .neon-btn {
+      background: linear-gradient(135deg, #6366f1 0%, #ec4899 100%);
+      box-shadow: 0 4px 20px rgba(236, 72, 153, 0.35);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between pb-20">
+
+  <div id="inboxView" class="p-4 space-y-5 max-w-md mx-auto w-full">
+    <div class="text-center pt-2">
+      <h1 class="text-2xl font-bold tracking-tight">Тайный Санта 🎄</h1>
+      <p class="text-sm text-slate-400 mt-1">Анонимные письма и итоги года от друзей</p>
+    </div>
+
+    <div class="glass rounded-2xl p-4 space-y-3">
+      <div class="text-xs font-semibold uppercase tracking-wider text-indigo-400">Твоя личная ссылка</div>
+      <p class="text-sm text-slate-300">Размести её в профиле, сторис или Telegram-канале, чтобы получать анонимные сообщения:</p>
+      <div class="flex items-center gap-2 bg-slate-900/90 p-2.5 rounded-xl border border-slate-700">
+        <input id="myRefLink" type="text" readonly value="https://t.me/anonimkalover_bot/app?startapp=0"
+          class="bg-transparent text-xs text-slate-200 w-full outline-none select-all" />
+        <button onclick="copyLink()" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 rounded-lg text-xs font-medium shrink-0 transition">
+          Копировать
+        </button>
+      </div>
+      <button onclick="shareLink()" class="neon-btn w-full py-3 rounded-xl font-semibold text-sm text-white transition active:scale-95">
+        Поделиться ссылкой в Telegram 🎄
+      </button>
+    </div>
+
+    <div class="space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-semibold">Входящие сообщения</h2>
+        <span id="msgCount" class="text-xs bg-slate-800 text-slate-300 px-2.5 py-1 rounded-full">0</span>
+      </div>
+      <div id="messagesList" class="space-y-3">
+        <div class="glass rounded-2xl p-6 text-center text-sm text-slate-400">
+          Загрузка писем...
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="sendView" class="hidden p-4 space-y-5 max-w-md mx-auto w-full">
+    <div class="text-center pt-4">
+      <div class="w-16 h-16 rounded-full neon-btn mx-auto flex items-center justify-center text-2xl font-bold mb-3">
+        🎅
+      </div>
+      <h1 class="text-xl font-bold">Напиши тайное письмо</h1>
+      <p class="text-sm text-slate-400 mt-1">Получатель увидит текст, но не узнает, кто его отправил</p>
+    </div>
+
+    <div class="glass rounded-2xl p-4 space-y-4">
+      <textarea id="questionInput" rows="4" maxlength="500"
+        placeholder="Напиши пожелание, вопрос или признание..."
+        class="w-full bg-slate-900/90 border border-slate-700 rounded-xl p-3 text-sm text-white placeholder-slate-500 outline-none focus:border-indigo-500"></textarea>
+
+      <button id="sendBtn" onclick="sendQuestion()" class="neon-btn w-full py-3.5 rounded-xl font-semibold text-sm text-white transition active:scale-95">
+        Отправить анонимно 🚀
+      </button>
+    </div>
+
+    <button onclick="switchToInbox()" class="w-full text-center text-xs text-slate-400 underline py-2">
+      Получить свою ссылку для вопросов →
+    </button>
+  </div>
+
+  <div class="fixed bottom-0 inset-x-0 glass border-t border-slate-800 px-6 py-2.5 flex justify-around max-w-md mx-auto">
+    <button onclick="switchToInbox()" class="flex flex-col items-center text-xs text-indigo-400 font-medium">
+      <span>📥</span>
+      <span class="mt-0.5">Мои письма</span>
+    </button>
+    <button onclick="shareLink()" class="flex flex-col items-center text-xs text-slate-400 hover:text-white">
+      <span>🔗</span>
+      <span class="mt-0.5">Поделиться</span>
+    </button>
+  </div>
+
+  <div id="payModal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-4">
+    <div class="glass w-full max-w-md rounded-3xl p-5 space-y-4 border border-slate-700">
+      <div class="flex justify-between items-center">
+        <h3 class="text-lg font-bold">Узнать отправителя 🕵️‍♂️</h3>
+        <button onclick="closePayModal()" class="text-slate-400 hover:text-white text-xl">&times;</button>
+      </div>
+      <p class="text-xs text-slate-300 leading-relaxed">
+        Выберите уровень подсказки, чтобы узнать больше об авторе этого письма:
+      </p>
+      <div class="space-y-2.5 pt-1">
+        <button onclick="startPayment('time_5')" class="w-full py-2.5 px-3.5 rounded-xl bg-slate-800/90 border border-slate-600 hover:border-amber-400 flex items-center justify-between transition">
+          <div class="text-left">
+            <div class="font-semibold text-xs text-white">⏱ Время отправления</div>
+            <div class="text-[11px] text-slate-400">Точное время до секунды</div>
+          </div>
+          <span class="text-xs font-bold bg-amber-500 text-slate-950 px-2.5 py-1 rounded-lg shrink-0">5 ⭐</span>
+        </button>
+
+        <button onclick="startPayment('time_meta_10')" class="w-full py-2.5 px-3.5 rounded-xl bg-slate-800/90 border border-slate-600 hover:border-amber-400 flex items-center justify-between transition">
+          <div class="text-left">
+            <div class="font-semibold text-xs text-white">📱 Время + статус аккаунта</div>
+            <div class="text-[11px] text-slate-400">Время, наличие Premium и язык</div>
+          </div>
+          <span class="text-xs font-bold bg-amber-500 text-slate-950 px-2.5 py-1 rounded-lg shrink-0">10 ⭐</span>
+        </button>
+
+        <button onclick="startPayment('letter_25')" class="w-full py-2.5 px-3.5 rounded-xl bg-indigo-500/20 border border-indigo-500/50 hover:bg-indigo-500/30 flex items-center justify-between transition">
+          <div class="text-left">
+            <div class="font-semibold text-xs text-indigo-200">🔤 Открыть букву имени</div>
+            <div class="text-[11px] text-indigo-300/80">1-я буква, затем 2-я, 3-я и далее</div>
+          </div>
+          <span class="text-xs font-bold bg-indigo-500 text-white px-2.5 py-1 rounded-lg shrink-0">25 ⭐</span>
+        </button>
+
+        <button onclick="startPayment('full_100')" class="w-full py-3 px-3.5 rounded-xl bg-gradient-to-r from-amber-500/25 to-pink-500/25 border border-amber-400/60 hover:opacity-95 flex items-center justify-between transition">
+          <div class="text-left">
+            <div class="font-bold text-xs text-amber-300">🔓 Полное раскрытие</div>
+            <div class="text-[11px] text-slate-200">Полное имя, @username и ID</div>
+          </div>
+          <span class="text-xs font-bold bg-amber-400 text-slate-950 px-2.5 py-1 rounded-lg shrink-0">100 ⭐</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getFirestore, collection, addDoc, query, where, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAIC1aYmbC0zeY5-hGhYVLv7u-BVlpMsWM",
+      authDomain: "anonimi-a234d.firebaseapp.com",
+      projectId: "anonimi-a234d",
+      storageBucket: "anonimi-a234d.firebasestorage.app",
+      messagingSenderId: "84306555594",
+      appId: "1:84306555594:web:9cc3be764fb71af94bba33",
+      measurementId: "G-XMF4MLBRQ5"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    const tg = window.Telegram.WebApp;
+    tg.ready();
+    tg.expand();
+
+    const BOT_USERNAME = "anonimkalover_bot";
+    const API_BASE_URL = "https://gogoanonim-gogotoper.mia0.amvera.tech";
+
+    const currentUser = tg.initDataUnsafe?.user || { id: 100001, first_name: "Гость", username: "", language_code: "ru", is_premium: false };
+    const startParam = tg.initDataUnsafe?.start_param || new URLSearchParams(window.location.search).get("startapp");
+
+    let selectedMessageId = null;
+
+    const refLink = `https://t.me/${BOT_USERNAME}/app?startapp=${currentUser.id}`;
+    document.getElementById("myRefLink").value = refLink;
+
+    if (startParam && String(startParam) !== String(currentUser.id)) {
+      document.getElementById("inboxView").classList.add("hidden");
+      document.getElementById("sendView").classList.remove("hidden");
+    } else {
+      listenMessages();
+    }
+
+    function listenMessages() {
+      const q = query(
+        collection(db, "messages"),
+        where("recipientId", "==", String(currentUser.id))
+      );
+
+      onSnapshot(q, (snapshot) => {
+        const list = document.getElementById("messagesList");
+        document.getElementById("msgCount").innerText = snapshot.size;
+
+        if (snapshot.empty) {
+          list.innerHTML = `
+            <div class="glass rounded-2xl p-6 text-center space-y-2">
+              <div class="text-2xl">🎄</div>
+              <div class="text-sm font-medium text-slate-200">Пока нет писем</div>
+              <p class="text-xs text-slate-400">Поделись своей ссылкой в сторис или профиле, чтобы получить первые тайные сообщения!</p>
+            </div>`;
+          return;
+        }
+
+        const docs = [];
+        snapshot.forEach((docSnap) => docs.push({ id: docSnap.id, ...docSnap.data() }));
+        docs.sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+
+        list.innerHTML = "";
+        docs.forEach((msg) => {
+          const dateObj = msg.createdAtMs ? new Date(msg.createdAtMs) : new Date();
+          const shortDate = dateObj.toLocaleDateString("ru-RU", { day: "2-digit", month: "2-digit" });
+          const exactTime = dateObj.toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+
+          let hintsHtml = "";
+          if (msg.unlockedTime) {
+            hintsHtml += `<div>⏱ <b>Время отправки:</b> ${shortDate} в ${exactTime}</div>`;
+          }
+          if (msg.unlockedMeta) {
+            hintsHtml += `<div>📱 <b>Аккаунт:</b> ${escapeHtml(msg.metaInfo || "Нет данных")}</div>`;
+          }
+          if ((msg.revealedLetters || 0) > 0 && msg.senderName) {
+            const openedPart = msg.senderName.slice(0, msg.revealedLetters);
+            const hiddenPart = "*".repeat(Math.max(0, msg.senderName.length - msg.revealedLetters));
+            hintsHtml += `<div>🔤 <b>Имя:</b> ${escapeHtml(openedPart)}${hiddenPart} (${msg.revealedLetters} из ${msg.senderName.length} букв)</div>`;
+          }
+          if (msg.unlockedFull) {
+            hintsHtml += `<div>🔓 <b>Отправитель:</b> ${escapeHtml(msg.fullInfo || "Скрыто")}</div>`;
+          }
+
+          const card = document.createElement("div");
+          card.className = "glass rounded-2xl p-4 space-y-3";
+          card.innerHTML = `
+            <div class="flex justify-between items-center text-xs text-slate-400">
+              <span>🎄 Тайное письмо</span>
+              <span>${shortDate}</span>
+            </div>
+            <p class="text-sm text-white leading-relaxed">${escapeHtml(msg.text)}</p>
+            ${hintsHtml ? `<div class="bg-emerald-950/60 border border-emerald-700/50 rounded-xl p-2.5 text-xs text-emerald-300 space-y-1">${hintsHtml}</div>` : ""}
+            ${!msg.unlockedFull ? `<button onclick="openPayModal('${msg.id}')" class="w-full py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-medium text-indigo-300 transition">Узнать кто это 👀</button>` : ""}
+          `;
+          list.appendChild(card);
+        });
+      }, (error) => {
+        console.error(error);
+        document.getElementById("messagesList").innerHTML = `<div class="glass rounded-2xl p-4 text-xs text-rose-400">Ошибка базы данных: ${escapeHtml(error.message)}</div>`;
+      });
+    }
+
+    window.sendQuestion = async function () {
+      const input = document.getElementById("questionInput");
+      const btn = document.getElementById("sendBtn");
+      const text = input.value.trim();
+
+      if (!text) return tg.showAlert("Напишите текст письма!");
+
+      btn.disabled = true;
+      btn.innerText = "Отправка...";
+
+      const senderName = currentUser.first_name || "Неизвестно";
+      const premiumText = currentUser.is_premium ? "есть Telegram Premium" : "без Premium";
+      const langText = currentUser.language_code ? `язык: ${currentUser.language_code.toUpperCase()}` : "";
+      const metaInfo = `${premiumText}${langText ? ", " + langText : ""}`;
+      const usernamePart = currentUser.username ? `@${currentUser.username}` : "без юзернейма";
+      const fullInfo = `${senderName} (${usernamePart}, ID: ${currentUser.id})`;
+
+      try {
+        const sendPromise = addDoc(collection(db, "messages"), {
+          recipientId: String(startParam),
+          senderId: String(currentUser.id),
+          senderName: senderName,
+          text: text,
+          metaInfo: metaInfo,
+          fullInfo: fullInfo,
+          unlockedTime: false,
+          unlockedMeta: false,
+          revealedLetters: 0,
+          unlockedFull: false,
+          createdAtMs: Date.now(),
+          createdAt: serverTimestamp()
+        });
+
+        const timeoutPromise = new Promise((_, reject) =>
+          setTimeout(() => reject(new Error("Сервер не ответил за 10 сек. Проверьте ключи Firebase и Rules.")), 10000)
+        );
+
+        await Promise.race([sendPromise, timeoutPromise]);
+
+        tg.HapticFeedback?.notificationOccurred("success");
+        input.value = "";
+        tg.showAlert("Тайное письмо отправлено! 🎄 Теперь создай свою ссылку.");
+        window.switchToInbox();
+      } catch (e) {
+        tg.showAlert("Не удалось отправить: " + e.message);
+      } finally {
+        btn.disabled = false;
+        btn.innerText = "Отправить анонимно 🚀";
+      }
+    };
+
+    window.copyLink = function () {
+      navigator.clipboard.writeText(refLink);
+      tg.HapticFeedback?.impactOccurred("light");
+      tg.showAlert("Ссылка скопирована! Вставьте её в профиль или сторис.");
+    };
+
+    window.shareLink = function () {
+      const shareText = encodeURIComponent("Напиши мне анонимно всё, что думаешь обо мне в уходящем году 🎄👇");
+      tg.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(refLink)}&text=${shareText}`);
+    };
+
+    window.switchToInbox = function () {
+      document.getElementById("sendView").classList.add("hidden");
+      document.getElementById("inboxView").classList.remove("hidden");
+      listenMessages();
+    };
+
+    window.openPayModal = function (msgId) {
+      selectedMessageId = msgId;
+      document.getElementById("payModal").classList.remove("hidden");
+    };
+
+    window.closePayModal = function () {
+      document.getElementById("payModal").classList.add("hidden");
+    };
+
+    window.startPayment = async function (tariffCode) {
+      closePayModal();
+      try {
+        const res = await fetch(`${API_BASE_URL}/create-stars-invoice`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ msg_id: selectedMessageId, tariff: tariffCode })
+        });
+        const data = await res.json();
+        if (!data.invoice_link) throw new Error(data.detail || "Не удалось создать счёт");
+
+        tg.openInvoice(data.invoice_link, (status) => {
+          if (status === "paid") {
+            tg.HapticFeedback?.notificationOccurred("success");
+            tg.showAlert("Оплата прошла! Подсказка открыта 🎄");
+          } else if (status === "failed") {
+            tg.showAlert("Ошибка при проведении оплаты.");
+          }
+        });
+      } catch (e) {
+        tg.showAlert("Ошибка оплаты: " + e.message);
+      }
+    };
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+  </script>
+</body>
+</html>
