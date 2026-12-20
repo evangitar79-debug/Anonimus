@@ -3,683 +3,1185 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Тайный Санта 2027</title>
+  <title>Тайный Санта — Анонимные письма и Звёздный тест</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800;900&display=swap" rel="stylesheet">
   <style>
-    body { background: linear-gradient(180deg, #040b1a 0%, #0b1938 65%, #132854 100%); color: #f8fafc; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; overflow-x: hidden; min-height: 100vh; }
-    .glass { background: rgba(15, 23, 42, 0.78); backdrop-filter: blur(12px); border: 1px solid rgba(148, 163, 184, 0.2); }
-    .gold-card { background: linear-gradient(135deg, rgba(251, 191, 36, 0.2), rgba(180, 83, 9, 0.28)); border: 1.5px solid #fbbf24; box-shadow: 0 0 22px rgba(251, 191, 36, 0.25); }
-    .shield-card { background: linear-gradient(135deg, rgba(56, 189, 248, 0.16), rgba(30, 58, 138, 0.35)); border: 1.5px solid #38bdf8; }
-    .snowflake { position: fixed; top: -10px; color: #fff; user-select: none; pointer-events: none; z-index: 1; animation: fall linear infinite; }
-    @keyframes fall { to { transform: translateY(105vh) rotate(360deg); } }
-    .santa-fly { position: fixed; top: 38px; left: -160px; font-size: 26px; z-index: 2; pointer-events: none; animation: flySanta 22s linear infinite; filter: drop-shadow(0 0 8px rgba(255,255,255,0.4)); }
-    @keyframes flySanta { 0% { left: -160px; transform: translateY(0px); } 50% { transform: translateY(-10px); } 100% { left: 110vw; transform: translateY(4px); } }
-    .winter-scene { position: fixed; bottom: 0; left: 0; right: 0; height: 64px; pointer-events: none; z-index: 2; overflow: hidden; }
-    .snowbank { position: absolute; bottom: -18px; left: -5%; width: 110%; height: 42px; background: radial-gradient(ellipse at top, #f8fafc 0%, #cbd5e1 100%); border-radius: 50% 50% 0 0; }
-    .snowball-throw { position: absolute; bottom: 26px; font-size: 13px; animation: throwBall 2.2s ease-in-out infinite; }
-    @keyframes throwBall { 0% { left: 26%; bottom: 26px; opacity: 1; } 50% { bottom: 52px; } 90% { left: 70%; bottom: 26px; opacity: 1; } 100% { left: 72%; bottom: 24px; opacity: 0; } }
-    .star-sky { background: radial-gradient(circle at 50% 20%, #1e1b4b 0%, #090d16 80%); position: relative; overflow: hidden; border: 1px solid rgba(167, 139, 250, 0.35); }
-    .star-dot { position: absolute; width: 2px; height: 2px; background: white; border-radius: 50%; opacity: 0.7; }
-    @keyframes pulseGlow { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.12); } }
-    .leader-star { animation: pulseGlow 2s infinite; }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: 'Montserrat', sans-serif;
+      background: radial-gradient(ellipse at top, #0f294a 0%, #071326 55%, #030812 100%);
+      color: #f8fafc;
+      min-height: 100vh;
+      overflow-x: hidden;
+      margin: 0;
+      padding-bottom: 130px;
+    }
+
+    /* Северное сияние */
+    .aurora {
+      position: fixed;
+      top: -20%;
+      left: -20%;
+      width: 140%;
+      height: 55%;
+      background: radial-gradient(circle at 30% 40%, rgba(16, 185, 129, 0.22), transparent 50%),
+                  radial-gradient(circle at 70% 30%, rgba(56, 189, 248, 0.22), transparent 50%),
+                  radial-gradient(circle at 50% 60%, rgba(168, 85, 247, 0.16), transparent 55%);
+      filter: blur(36px);
+      animation: auroraFlow 14s ease-in-out infinite alternate;
+      pointer-events: none;
+      z-index: 0;
+    }
+    @keyframes auroraFlow {
+      0% { transform: translateY(0) scale(1) rotate(-2deg); opacity: 0.75; }
+      100% { transform: translateY(25px) scale(1.08) rotate(3deg); opacity: 1; }
+    }
+
+    /* Гирлянда сверху */
+    .garland {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 22px;
+      display: flex;
+      justify-content: space-around;
+      align-items: flex-start;
+      pointer-events: none;
+      z-index: 30;
+    }
+    .bulb {
+      width: 10px;
+      height: 14px;
+      border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+      animation: twinkle 1.8s infinite alternate;
+    }
+    .bulb:nth-child(4n+1) { background: #ef4444; box-shadow: 0 0 12px #ef4444; animation-delay: 0s; }
+    .bulb:nth-child(4n+2) { background: #facc15; box-shadow: 0 0 12px #facc15; animation-delay: 0.4s; }
+    .bulb:nth-child(4n+3) { background: #22c55e; box-shadow: 0 0 12px #22c55e; animation-delay: 0.8s; }
+    .bulb:nth-child(4n+4) { background: #38bdf8; box-shadow: 0 0 12px #38bdf8; animation-delay: 1.2s; }
+    @keyframes twinkle {
+      0% { opacity: 0.45; transform: scale(0.9); }
+      100% { opacity: 1; transform: scale(1.15); }
+    }
+
+    /* Снегопад Canvas */
+    #snowCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* Дед Мороз в упряжке */
+    .santa-sleigh {
+      position: fixed;
+      top: 48px;
+      left: -260px;
+      font-size: 22px;
+      white-space: nowrap;
+      filter: drop-shadow(0 0 10px rgba(250, 204, 21, 0.7));
+      animation: flySanta 22s linear infinite;
+      pointer-events: none;
+      z-index: 2;
+      opacity: 0.88;
+    }
+    @keyframes flySanta {
+      0% { transform: translateX(-260px) translateY(12px) rotate(-4deg); }
+      50% { transform: translateX(55vw) translateY(-14px) rotate(2deg); }
+      100% { transform: translateX(calc(100vw + 280px)) translateY(8px) rotate(-3deg); }
+    }
+
+    /* Зимняя сцена внизу (сугробы, ёлки, снеговик, дети в снежки) */
+    .winter-scene {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 115px;
+      pointer-events: none;
+      z-index: 2;
+      overflow: hidden;
+    }
+    .snowball-fly {
+      animation: throwBall 2.4s cubic-bezier(0.35, 0, 0.65, 1) infinite;
+      transform-origin: center;
+    }
+    @keyframes throwBall {
+      0% { transform: translate(0px, 0px) scale(1); opacity: 1; }
+      45% { transform: translate(65px, -28px) scale(1.15); opacity: 1; }
+      50% { transform: translate(128px, 2px) scale(0.6); opacity: 0; }
+      55% { transform: translate(128px, 0px) scale(1); opacity: 1; }
+      80% { transform: translate(65px, -30px) scale(1.15); opacity: 1; }
+      95% { transform: translate(0px, 2px) scale(0.6); opacity: 0; }
+      100% { transform: translate(0px, 0px) scale(1); opacity: 1; }
+    }
+    .kid-left { animation: kidBounce 2.4s ease-in-out infinite; }
+    .kid-right { animation: kidBounce 2.4s ease-in-out infinite 1.2s; }
+    @keyframes kidBounce {
+      0%, 100% { transform: translateY(0); }
+      20% { transform: translateY(-5px) rotate(-4deg); }
+      60% { transform: translateY(0); }
+    }
+
+    /* Стеклянные карточки */
+    .glass-card {
+      background: rgba(15, 28, 52, 0.72);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    }
+    .gold-card {
+      background: linear-gradient(135deg, rgba(69, 43, 8, 0.88), rgba(28, 22, 12, 0.92));
+      border: 1.5px solid #facc15;
+      box-shadow: 0 0 25px rgba(250, 204, 21, 0.32);
+    }
+    .shield-card {
+      background: linear-gradient(135deg, rgba(30, 27, 75, 0.88), rgba(15, 23, 42, 0.94));
+      border: 1.5px solid #818cf8;
+      box-shadow: 0 0 22px rgba(129, 140, 248, 0.28);
+    }
+    .frozen-blur {
+      filter: blur(9px);
+      user-select: none;
+      pointer-events: none;
+      transition: filter 0.6s ease;
+    }
+
+    /* Рулетка */
+    .roulette-wheel {
+      width: 220px;
+      height: 220px;
+      border-radius: 50%;
+      border: 5px solid #facc15;
+      box-shadow: 0 0 30px rgba(250, 204, 21, 0.45), inset 0 0 20px rgba(0,0,0,0.6);
+      background: conic-gradient(
+        #2563eb 0deg 90deg,
+        #7c3aed 90deg 180deg,
+        #059669 180deg 270deg,
+        #dc2626 270deg 360deg
+      );
+      transition: transform 3.8s cubic-bezier(0.12, 0.85, 0.18, 1);
+      position: relative;
+    }
+
+    /* Звёздное небо для тестов */
+    .star-sky {
+      background: radial-gradient(circle at 50% 15%, #1e1b4b 0%, #090d1f 65%, #02040a 100%);
+      border: 1px solid rgba(99, 102, 241, 0.35);
+      position: relative;
+      overflow: hidden;
+    }
+    .star-node {
+      animation: starPulse 2.5s infinite ease-in-out;
+    }
+    @keyframes starPulse {
+      0%, 100% { transform: scale(1); filter: drop-shadow(0 0 6px rgba(250,204,21,0.8)); }
+      50% { transform: scale(1.14); filter: drop-shadow(0 0 14px rgba(250,204,21,1)); }
+    }
   </style>
 </head>
-<body class="pb-24">
-  <div id="snowContainer"></div>
-  <div class="santa-fly">🦌🦌🛷🎅✨</div>
+<body>
+  <div class="aurora"></div>
+  <canvas id="snowCanvas"></canvas>
 
-  <div class="winter-scene">
-    <div class="snowbank"></div>
-    <div style="position:absolute; bottom:18px; left:6%; font-size:26px;">🎄</div>
-    <div style="position:absolute; bottom:16px; left:20%; font-size:22px;">🧒</div>
-    <div class="snowball-throw">⚪</div>
-    <div style="position:absolute; bottom:16px; left:72%; font-size:22px; transform:scaleX(-1);">👧</div>
-    <div style="position:absolute; bottom:17px; right:7%; font-size:26px;">⛄</div>
+  <!-- Новогодняя гирлянда -->
+  <div class="garland">
+    <div class="bulb"></div><div class="bulb"></div><div class="bulb"></div><div class="bulb"></div>
+    <div class="bulb"></div><div class="bulb"></div><div class="bulb"></div><div class="bulb"></div>
+    <div class="bulb"></div><div class="bulb"></div><div class="bulb"></div><div class="bulb"></div>
   </div>
 
-  <div class="relative z-10 max-w-md mx-auto p-4 space-y-4">
-    <header class="text-center pt-1">
-      <div class="inline-block px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-xs font-medium mb-1">
-        ⭐ Оплата временно доступна только через Telegram Stars
-      </div>
-      <h1 class="text-2xl font-extrabold tracking-tight bg-gradient-to-r from-sky-200 via-white to-amber-200 bg-clip-text text-transparent">
-        Тайный Санта 2027 🎄
-      </h1>
-      <p class="text-xs text-slate-300 mt-0.5">Анонимные признания и звёздные тесты друзей</p>
-    </header>
+  <!-- Пролетающий Дед Мороз -->
+  <div class="santa-sleigh">🦌🦌🛷🎅✨</div>
 
-    <nav id="mainTabs" class="grid grid-cols-2 gap-2 glass p-1.5 rounded-2xl">
-      <button onclick="switchTab('inbox')" id="tabInbox" class="py-2.5 rounded-xl text-sm font-bold bg-sky-500 text-white shadow">💌 Мои письма</button>
-      <button onclick="switchTab('quiz')" id="tabQuiz" class="py-2.5 rounded-xl text-sm font-bold text-slate-300">🌟 Тест о себе</button>
-    </nav>
+  <!-- Зимний пейзаж с детьми в снежки -->
+  <div class="winter-scene">
+    <svg viewBox="0 0 400 115" preserveAspectRatio="none" class="w-full h-full">
+      <!-- Дальний сугроб -->
+      <path d="M0,78 Q110,55 220,76 T400,72 L400,115 L0,115 Z" fill="#cbd5e1" opacity="0.35"/>
+      <!-- Ёлочки -->
+      <polygon points="32,82 46,42 60,82" fill="#065f46"/>
+      <polygon points="36,64 46,32 56,64" fill="#047857"/>
+      <polygon points="345,80 362,36 379,80" fill="#065f46"/>
+      <polygon points="350,60 362,26 374,60" fill="#047857"/>
+      <!-- Снеговик справа -->
+      <circle cx="315" cy="82" r="11" fill="#f8fafc"/>
+      <circle cx="315" cy="66" r="8" fill="#f8fafc"/>
+      <circle cx="315" cy="54" r="6" fill="#f8fafc"/>
+      <polygon points="315,54 307,56 315,57" fill="#f97316"/>
+      <rect x="310" y="45" width="10" height="5" rx="1" fill="#dc2626"/>
+      <!-- Левый ребёнок -->
+      <g class="kid-left">
+        <circle cx="115" cy="64" r="6.5" fill="#fde68a"/>
+        <path d="M108,61 Q115,52 122,61 Z" fill="#ef4444"/>
+        <rect x="109" y="70" width="12" height="15" rx="4" fill="#3b82f6"/>
+        <line x1="112" y1="85" x2="110" y2="95" stroke="#1e3a8a" stroke-width="3" stroke-linecap="round"/>
+        <line x1="118" y1="85" x2="120" y2="95" stroke="#1e3a8a" stroke-width="3" stroke-linecap="round"/>
+      </g>
+      <!-- Правый ребёнок -->
+      <g class="kid-right">
+        <circle cx="255" cy="64" r="6.5" fill="#fde68a"/>
+        <path d="M248,61 Q255,52 262,61 Z" fill="#22c55e"/>
+        <rect x="249" y="70" width="12" height="15" rx="4" fill="#ec4899"/>
+        <line x1="252" y1="85" x2="250" y2="95" stroke="#831843" stroke-width="3" stroke-linecap="round"/>
+        <line x1="258" y1="85" x2="260" y2="95" stroke="#831843" stroke-width="3" stroke-linecap="round"/>
+      </g>
+      <!-- Летящий снежок -->
+      <circle cx="122" cy="72" r="3.8" fill="#ffffff" class="snowball-fly"/>
+      <!-- Передний сугроб -->
+      <path d="M0,92 Q95,78 195,90 T400,86 L400,115 L0,115 Z" fill="#f1f5f9" opacity="0.92"/>
+    </svg>
+  </div>
+
+  <!-- Основной контейнер -->
+  <div class="relative z-10 max-w-md mx-auto px-4 pt-6 space-y-4">
+    <!-- Шапка -->
+    <div class="text-center space-y-1">
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-xs font-bold">
+        <span>🎄 Новогодний сезон 2026–2027</span>
+      </div>
+      <h1 class="text-2xl font-extrabold tracking-tight bg-gradient-to-r from-white via-sky-200 to-amber-200 bg-clip-text text-transparent">
+        Тайный Санта & Звёзды
+      </h1>
+    </div>
+
+    <!-- Навигация по вкладкам -->
+    <div id="mainTabs" class="grid grid-cols-3 gap-1.5 p-1 rounded-2xl glass-card">
+      <button onclick="switchTab('inbox')" id="tabBtn-inbox" class="py-2.5 px-2 rounded-xl text-xs font-bold bg-gradient-to-r from-sky-500 to-indigo-600 text-white shadow-lg transition">
+        💌 Письма <span id="inboxCountBadge" class="ml-1 px-1.5 py-0.5 text-[10px] bg-white/20 rounded-full">0</span>
+      </button>
+      <button onclick="switchTab('quiz')" id="tabBtn-quiz" class="py-2.5 px-2 rounded-xl text-xs font-bold text-slate-300 hover:text-white transition">
+        🌟 Тест о себе
+      </button>
+      <button onclick="switchTab('share')" id="tabBtn-share" class="py-2.5 px-2 rounded-xl text-xs font-bold text-slate-300 hover:text-white transition">
+        🔗 Ссылки
+      </button>
+    </div>
 
     <!-- ВКЛАДКА 1: ВХОДЯЩИЕ ПИСЬМА -->
-    <section id="viewInbox" class="space-y-4">
-      <div class="glass rounded-2xl p-4 space-y-2.5">
-        <div class="text-xs font-semibold text-sky-300 uppercase tracking-wider">Твоя ссылка для анонимных писем</div>
-        <div class="flex gap-2">
-          <input id="myRefLink" readonly value="https://t.me/anonimkalover_bot/app?startapp=0" class="w-full bg-slate-900/90 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-200 outline-none" />
-          <button onclick="copyLink('myRefLink')" class="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 rounded-xl text-xs font-bold border border-slate-600">Копир.</button>
-        </div>
-        <button onclick="shareLink('myRefLink', 'Напиши мне тайное новогоднее письмо! 🎄👇')" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-600 font-bold text-sm shadow-lg active:scale-95 transition">
-          📤 Поделиться ссылкой в Telegram
-        </button>
-      </div>
-
+    <div id="view-inbox" class="space-y-3">
       <div id="messagesList" class="space-y-3">
-        <div class="text-center text-sm text-slate-400 py-8">Загрузка писем...</div>
-      </div>
-    </section>
-
-    <!-- ВКЛАДКА 2: ТЕСТ О СЕБЕ + ЗВЁЗДНОЕ НЕБО -->
-    <section id="viewQuiz" class="hidden space-y-4">
-      <div id="quizCreatorBox" class="glass rounded-2xl p-4 space-y-3">
-        <div class="flex items-center justify-between">
-          <h2 class="font-bold text-base text-amber-200">🌟 Мой новогодний тест</h2>
-          <span class="text-xs text-slate-400">3 вопроса о тебе</span>
+        <div class="glass-card rounded-2xl p-6 text-center text-sm text-slate-300">
+          ⏳ Загружаем твои новогодние послания...
         </div>
-        <p class="text-xs text-slate-300">Создай тест о себе и кинь ссылку друзьям — их результаты появятся на общем звёздном небе!</p>
+      </div>
+    </div>
 
-        <div id="quizShareBlock" class="hidden bg-indigo-950/70 border border-indigo-400/30 rounded-xl p-3 space-y-2">
-          <div class="text-xs text-indigo-200 font-semibold">Твой тест готов! Ссылка для друзей:</div>
-          <div class="flex gap-2">
-            <input id="myQuizLink" readonly class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-200" />
-            <button onclick="copyLink('myQuizLink')" class="px-3 py-1.5 bg-indigo-600 rounded-lg text-xs font-bold">Копир.</button>
+    <!-- ВКЛАДКА 2: ОТПРАВКА АНОНИМНОГО ПИСЬМА (открывается по реф-ссылке) -->
+    <div id="view-send" class="hidden space-y-3">
+      <div class="glass-card rounded-3xl p-5 space-y-4 border-sky-400/30">
+        <div class="flex items-center justify-between">
+          <div>
+            <span class="text-xs text-sky-300 font-semibold">Тайное послание для:</span>
+            <h2 id="recipientTitle" class="text-lg font-extrabold text-white">Друга 🎄</h2>
           </div>
-          <button onclick="shareLink('myQuizLink', 'Насколько хорошо ты меня знаешь? Пройди мой новогодний тест и попади на звёздное небо! 🌟👇')" class="w-full py-2 rounded-lg bg-gradient-to-r from-amber-500 to-orange-600 text-xs font-bold text-slate-950">
-            🚀 Отправить тест друзьям
+          <button onclick="switchTab('inbox')" class="text-xs px-3 py-1.5 rounded-xl bg-slate-800/80 text-slate-300 border border-slate-700">
+            Мои письма →
           </button>
         </div>
 
-        <div id="quizFormFields" class="space-y-3"></div>
-        <button onclick="saveMyQuiz()" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 font-bold text-sm">
-          💾 Сохранить мой тест
-        </button>
-      </div>
+        <textarea id="msgInput" rows="4" maxlength="700"
+          placeholder="Напиши тайное признание, пожелание на 2027 год или всё, что боялся сказать в лицо..."
+          class="w-full rounded-2xl bg-slate-900/80 border border-slate-700/80 p-3.5 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-sky-400 resize-none"></textarea>
 
-      <!-- ЗВЁЗДНОЕ НЕБО РЕЙТИНГА -->
-      <div class="star-sky rounded-2xl p-4 space-y-2">
-        <div class="flex items-center justify-between">
-          <h3 class="font-bold text-sm text-amber-200">🌌 Звёздное небо друзей</h3>
-          <span class="text-[11px] text-slate-400">Чем выше — тем лучше знает</span>
-        </div>
-        <div id="skyCanvas" class="relative w-full h-64 rounded-xl bg-slate-950/50 border border-white/10 overflow-hidden">
-          <div class="text-center text-xs text-slate-400 pt-24">Пока никто не прошёл тест ✨</div>
-        </div>
-      </div>
-    </section>
+        <!-- Опции отправителя -->
+        <div class="space-y-2">
+          <p class="text-xs font-bold text-slate-300">✨ Усилить письмо перед отправкой:</p>
 
-    <!-- ЭКРАН ОТПРАВКИ ПИСЬМА ПО РЕФ-ССЫЛКЕ -->
-    <section id="viewSend" class="hidden space-y-4">
-      <div class="glass rounded-2xl p-4 space-y-3">
-        <div class="flex items-center justify-between">
-          <h2 class="font-bold text-base text-sky-200">✍️ Напиши тайное письмо</h2>
-          <button onclick="exitToHome()" class="text-xs text-slate-400 underline">В мой кабинет</button>
-        </div>
-        <textarea id="msgInput" rows="4" maxlength="700" placeholder="Напиши пожелание, признание или секрет..." class="w-full bg-slate-900/90 border border-slate-700 rounded-xl p-3 text-sm text-white outline-none focus:border-sky-400"></textarea>
-
-        <div class="space-y-2 pt-1">
-          <label class="flex items-center justify-between p-2.5 rounded-xl bg-slate-900/70 border border-slate-700/80 cursor-pointer">
-            <div>
-              <div class="text-xs font-bold text-cyan-300">⏳ Сгорающее письмо (15 мин)</div>
-              <div class="text-[11px] text-slate-400">Скроется под льдом; разморозка стоит 10 ⭐</div>
+          <!-- Бесплатная опция: сгорающее письмо -->
+          <label class="flex items-center justify-between p-3 rounded-2xl bg-slate-900/70 border border-cyan-500/30 cursor-pointer">
+            <div class="flex items-center gap-2.5">
+              <span class="text-xl">⏳</span>
+              <div>
+                <div class="text-xs font-bold text-cyan-300">Сгорающее письмо (15 мин)</div>
+                <div class="text-[11px] text-slate-400">Скроется под льдом через 15 мин</div>
+              </div>
             </div>
-            <input type="checkbox" id="optFreeze" class="w-4 h-4 accent-cyan-400" />
+            <input type="checkbox" id="optBurn" class="w-5 h-5 accent-cyan-400 rounded">
           </label>
 
-          <label class="flex items-center justify-between p-2.5 rounded-xl bg-amber-950/30 border border-amber-500/40 cursor-pointer">
-            <div>
-              <div class="text-xs font-bold text-amber-300">👑 Золотой конверт + Салют — 15 ⭐</div>
-              <div class="text-[11px] text-slate-400">Закрепит письмо первым с анимацией салюта</div>
+          <!-- Платная опция 1: Золотой конверт -->
+          <label class="flex items-center justify-between p-3 rounded-2xl bg-amber-950/30 border border-amber-400/40 cursor-pointer">
+            <div class="flex items-center gap-2.5">
+              <span class="text-xl">👑</span>
+              <div>
+                <div class="text-xs font-bold text-amber-300">Золотой конверт + Салют</div>
+                <div class="text-[11px] text-slate-300">Закрепит письмо первым с конфетти</div>
+              </div>
             </div>
-            <input type="checkbox" id="optGold" onchange="toggleExclusive('optGold')" class="w-4 h-4 accent-amber-400" />
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-extrabold text-amber-300">15 ⭐</span>
+              <input type="radio" name="vipSenderOpt" value="gold_15" class="w-4 h-4 accent-amber-400">
+            </div>
           </label>
 
-          <label class="flex items-center justify-between p-2.5 rounded-xl bg-sky-950/40 border border-sky-400/50 cursor-pointer">
-            <div>
-              <div class="text-xs font-bold text-sky-300">🛡️ Абсолютный щит — 100 ⭐</div>
-              <div class="text-[11px] text-slate-400">Полная защита: тебя невозможно раскрыть никому</div>
+          <!-- Платная опция 2: Абсолютный щит -->
+          <label class="flex items-center justify-between p-3 rounded-2xl bg-indigo-950/40 border border-indigo-400/50 cursor-pointer">
+            <div class="flex items-center gap-2.5">
+              <span class="text-xl">🛡️</span>
+              <div>
+                <div class="text-xs font-bold text-indigo-300">Абсолютный щит от деанона</div>
+                <div class="text-[11px] text-slate-300">Тебя невозможно узнать ни за какие деньги</div>
+              </div>
             </div>
-            <input type="checkbox" id="optShield" onchange="toggleExclusive('optShield')" class="w-4 h-4 accent-sky-400" />
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-extrabold text-indigo-300">100 ⭐</span>
+              <input type="radio" name="vipSenderOpt" value="shield_100" class="w-4 h-4 accent-indigo-400">
+            </div>
           </label>
-        </div>
 
-        <button id="sendBtn" onclick="handleSendMessage()" class="w-full py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 font-bold text-sm shadow-lg active:scale-95 transition">
-          🎄 Отправить анонимно
-        </button>
-      </div>
-    </section>
-
-    <!-- ЭКРАН ПРОХОЖДЕНИЯ ТЕСТА ДРУГА -->
-    <section id="viewTakeQuiz" class="hidden space-y-4">
-      <div class="glass rounded-2xl p-4 space-y-3">
-        <div class="flex items-center justify-between">
-          <h2 id="takeQuizTitle" class="font-bold text-base text-amber-200">🌟 Тест друга</h2>
-          <button onclick="exitToHome()" class="text-xs text-slate-400 underline">В мой кабинет</button>
-        </div>
-        <div id="takeQuizQuestions" class="space-y-3"></div>
-        <div id="quizLockedBox" class="hidden p-3 rounded-xl bg-amber-500/15 border border-amber-400/40 text-center space-y-2">
-          <div class="text-xs text-amber-200 font-semibold">Ты уже проходил этот тест! Хочешь улучшить результат на звёздном небе?</div>
-          <button onclick="payQuizRetry()" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-extrabold text-xs">
-            ⭐ Перепройти тест за 50 Stars
+          <button type="button" onclick="clearVipRadio()" class="text-[11px] text-slate-400 underline pl-1">
+            Отправить бесплатно без VIP-эффектов
           </button>
         </div>
-        <button id="submitQuizBtn" onclick="submitFriendQuiz()" class="w-full py-3 rounded-xl bg-gradient-to-r from-indigo-500 to-purple-600 font-bold text-sm">
-          🚀 Узнать результат и зажечь звезду
+
+        <button id="sendBtn" onclick="handleSendMessage()"
+          class="w-full py-3.5 rounded-2xl font-extrabold text-sm bg-gradient-to-r from-emerald-500 via-teal-500 to-sky-500 text-white shadow-lg shadow-emerald-500/25 active:scale-[0.98] transition">
+          🎁 Отправить тайное письмо
         </button>
       </div>
+    </div>
 
-      <div class="star-sky rounded-2xl p-4 space-y-2">
-        <h3 class="font-bold text-sm text-amber-200">🌌 Рейтинг на звёздном небе</h3>
-        <div id="friendSkyCanvas" class="relative w-full h-64 rounded-xl bg-slate-950/50 border border-white/10 overflow-hidden"></div>
+    <!-- ВКЛАДКА 3: КОНСТРУКТОР ТЕСТА О СЕБЕ И ЗВЁЗДНОЕ НЕБО -->
+    <div id="view-quiz" class="hidden space-y-4">
+      <!-- Блок звёздного неба с рейтингом друзей -->
+      <div class="star-sky rounded-3xl p-4 space-y-3 shadow-2xl">
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 class="text-sm font-extrabold text-amber-300">🌌 Звёздное небо друзей</h3>
+            <p class="text-[11px] text-slate-300">Чем выше звезда — тем лучше друг тебя знает</p>
+          </div>
+          <span id="skyCountBadge" class="px-2.5 py-1 rounded-full bg-indigo-500/30 border border-indigo-400/40 text-xs font-bold text-indigo-200">
+            0 звёзд
+          </span>
+        </div>
+
+        <div id="starSkyCanvas" class="relative w-full h-64 rounded-2xl bg-slate-950/60 border border-indigo-500/20 overflow-hidden">
+          <div class="absolute inset-0 flex items-center justify-center text-xs text-slate-400 text-center px-6">
+            Создай свой тест из 10 вопросов ниже и поделись ссылкой — твои друзья зажгутся звёздами на этом небе! ✨
+          </div>
+        </div>
       </div>
-    </section>
-  </div>
 
-  <!-- МОДАЛЬНОЕ ОКНО ПОДСКАЗОК -->
-  <div id="payModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-3">
-    <div class="glass w-full max-w-md rounded-3xl p-5 space-y-3 border border-slate-700">
-      <div class="flex items-center justify-between">
-        <h3 class="font-extrabold text-base text-white">🔍 Раскрыть отправителя</h3>
-        <button onclick="closePayModal()" class="text-slate-400 text-lg px-2">✕</button>
+      <!-- Конструктор 10 вопросов о себе -->
+      <div class="glass-card rounded-3xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-extrabold text-white">✍️ Мой тест (10 вопросов)</h3>
+          <button onclick="resetQuizTemplate()" class="text-[11px] px-2.5 py-1 rounded-lg bg-slate-800 text-sky-300 border border-slate-700">
+            Заполнить шаблонами
+          </button>
+        </div>
+        <p class="text-[11px] text-slate-300">
+          Отредактируй любой вопрос, впиши свои 3 варианта ответа и отметь правильный кружком слева:
+        </p>
+
+        <div id="quizBuilderList" class="space-y-3 max-h-[420px] overflow-y-auto pr-1"></div>
+
+        <button onclick="saveMyQuiz()" id="saveQuizBtn"
+          class="w-full py-3.5 rounded-2xl font-extrabold text-sm bg-gradient-to-r from-amber-500 via-orange-500 to-pink-500 text-white shadow-lg active:scale-[0.98] transition">
+          💾 Сохранить тест и получить ссылку
+        </button>
+
+        <div id="myQuizLinkBox" class="hidden p-3 rounded-2xl bg-slate-900/90 border border-amber-400/40 space-y-2">
+          <div class="text-xs font-bold text-amber-300">🔗 Ссылка на твой звёздный тест:</div>
+          <input id="myQuizUrlInput" readonly class="w-full text-xs bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-slate-200">
+          <button onclick="copyTextField('myQuizUrlInput')" class="w-full py-2 rounded-xl bg-amber-500 text-slate-950 font-extrabold text-xs">
+            📋 Скопировать ссылку на тест
+          </button>
+        </div>
       </div>
-      <div class="text-[11px] text-amber-300 bg-amber-500/15 border border-amber-400/30 rounded-xl px-3 py-1.5 text-center">
-        ⭐ Оплата временно доступна только через Telegram Stars
+    </div>
+
+    <!-- ВКЛАДКА 4: ПРОХОЖДЕНИЕ ЧУЖОГО ТЕСТА ДРУГОМ -->
+    <div id="view-take-quiz" class="hidden space-y-4">
+      <div class="glass-card rounded-3xl p-5 space-y-4 border-amber-400/30">
+        <div class="flex items-center justify-between">
+          <div>
+            <span class="text-xs text-amber-300 font-bold">🌟 Новогодний тест на знание друга</span>
+            <h2 id="takeQuizTitle" class="text-lg font-extrabold text-white">Насколько хорошо ты знаешь меня?</h2>
+          </div>
+          <button onclick="switchTab('inbox')" class="text-xs px-3 py-1.5 rounded-xl bg-slate-800 text-slate-300">
+            Назад
+          </button>
+        </div>
+
+        <div id="takeQuizContainer" class="space-y-4"></div>
       </div>
+    </div>
 
-      <button onclick="startPayment('roulette_spin')" class="w-full p-3 rounded-2xl bg-gradient-to-r from-fuchsia-600 to-purple-700 border border-fuchsia-400/50 flex items-center justify-between shadow-lg active:scale-95 transition">
-        <div class="text-left">
-          <div class="font-extrabold text-sm text-white">🎰 Рулетка разоблачений</div>
-          <div class="text-[11px] text-fuchsia-100">Шанс выбить полное раскрытие (Джекпот)!</div>
-        </div>
-        <span class="px-3 py-1.5 rounded-xl bg-black/30 font-extrabold text-xs text-amber-300">15 ⭐</span>
-      </button>
+    <!-- ВКЛАДКА 5: ССЫЛКИ ДЛЯ РЕПОСТА -->
+    <div id="view-share" class="hidden space-y-3">
+      <div class="glass-card rounded-3xl p-5 space-y-4">
+        <h3 class="text-base font-extrabold text-white">🚀 Собирай признания и проверяй друзей</h3>
 
-      <div class="space-y-2 pt-1">
-        <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-900/90 border border-slate-800">
-          <div>
-            <div class="text-xs font-bold">⏰ Время отправления</div>
-            <div class="text-[11px] text-slate-400">Точное время до секунды</div>
+        <div class="p-3.5 rounded-2xl bg-slate-900/80 border border-sky-500/30 space-y-2">
+          <div class="text-xs font-bold text-sky-300">1. Ссылка для анонимных писем:</div>
+          <input id="refLinkInput" readonly class="w-full text-xs bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-slate-200">
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="copyTextField('refLinkInput')" class="py-2.5 rounded-xl bg-sky-500 text-white font-bold text-xs">
+              📋 Копировать
+            </button>
+            <button onclick="shareRefLink('msg')" class="py-2.5 rounded-xl bg-indigo-600 text-white font-bold text-xs">
+              📤 В историю / чат
+            </button>
           </div>
-          <button onclick="startPayment('time_5')" class="px-3 py-1.5 rounded-lg bg-sky-600 font-bold text-xs">5 ⭐</button>
-        </div>
-
-        <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-900/90 border border-slate-800">
-          <div>
-            <div class="text-xs font-bold">💎 Время + статус аккаунта</div>
-            <div class="text-[11px] text-slate-400">Наличие Telegram Premium и язык</div>
-          </div>
-          <button onclick="startPayment('time_meta_10')" class="px-3 py-1.5 rounded-lg bg-sky-600 font-bold text-xs">10 ⭐</button>
         </div>
 
-        <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-900/90 border border-slate-800">
-          <div>
-            <div class="text-xs font-bold">🔤 Открыть букву имени</div>
-            <div class="text-[11px] text-slate-400">1-я и каждая следующая буква имени</div>
+        <div class="p-3.5 rounded-2xl bg-slate-900/80 border border-amber-500/30 space-y-2">
+          <div class="text-xs font-bold text-amber-300">2. Ссылка на твой Звёздный тест (10 вопросов):</div>
+          <input id="refQuizInput" readonly class="w-full text-xs bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-slate-200">
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="copyTextField('refQuizInput')" class="py-2.5 rounded-xl bg-amber-500 text-slate-950 font-extrabold text-xs">
+              📋 Копировать
+            </button>
+            <button onclick="shareRefLink('quiz')" class="py-2.5 rounded-xl bg-orange-600 text-white font-bold text-xs">
+              🌟 Позвать друзей
+            </button>
           </div>
-          <button onclick="startPayment('letter_25')" class="px-3 py-1.5 rounded-lg bg-indigo-600 font-bold text-xs">25 ⭐</button>
-        </div>
-
-        <div class="flex items-center justify-between p-2.5 rounded-xl bg-amber-950/40 border border-amber-500/40">
-          <div>
-            <div class="text-xs font-bold text-amber-300">🔥 Полное раскрытие</div>
-            <div class="text-[11px] text-slate-300">Имя, @username и Telegram ID автора</div>
-          </div>
-          <button onclick="startPayment('full_100')" class="px-3 py-1.5 rounded-lg bg-amber-500 text-slate-950 font-extrabold text-xs">100 ⭐</button>
         </div>
       </div>
     </div>
   </div>
+        <!-- Модальное окно прохождения теста друга -->
+        <div id="quizPlayModal" class="fixed inset-0 bg-slate-950/90 backdrop-blur-md z-50 hidden flex items-center justify-center p-4">
+            <div class="glass w-full max-w-md rounded-3xl p-5 border border-indigo-500/30 shadow-2xl space-y-4">
+                <div class="flex justify-between items-center border-b border-slate-700/60 pb-3">
+                    <div>
+                        <h3 id="quizPlayTitle" class="font-bold text-lg text-amber-300">Тест о друге</h3>
+                        <p id="quizProgressText" class="text-xs text-slate-400">Вопрос 1 из 10</p>
+                    </div>
+                    <button onclick="closeQuizModal()" class="text-slate-400 hover:text-white text-xl px-2">✕</button>
+                </div>
+                <div id="quizPlayBody" class="space-y-3"></div>
+                <div id="quizLockedRetry" class="hidden text-center space-y-3 py-4">
+                    <div class="text-4xl">🔒✨</div>
+                    <h4 class="font-bold text-base text-white">Ты уже проходил этот тест!</h4>
+                    <p class="text-xs text-slate-300">Твоя звезда уже на небе. Чтобы улучшить результат и подняться выше в рейтинге, открой вторую попытку:</p>
+                    <button onclick="buyQuizRetry()" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 font-bold text-slate-950 shadow-lg active:scale-95 transition">
+                        🔄 Перепройти тест — 50 ⭐
+                    </button>
+                </div>
+            </div>
+        </div>
 
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getFirestore, collection, addDoc, getDocs, doc, getDoc, setDoc, query, where, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+        <!-- Модальное окно оплаты подсказок -->
+        <div id="payModal" class="fixed inset-0 bg-slate-950/85 backdrop-blur-md z-50 hidden flex items-end sm:items-center justify-center p-4">
+            <div class="glass w-full max-w-md rounded-3xl p-5 space-y-3.5 border border-slate-700 shadow-2xl">
+                <div class="flex justify-between items-center border-b border-slate-700/70 pb-3">
+                    <h3 class="font-bold text-base text-amber-300">🔮 Узнать тайного автора</h3>
+                    <button onclick="closePayModal()" class="text-slate-400 hover:text-white text-xl px-2">✕</button>
+                </div>
 
-    const firebaseConfig = {
-      apiKey: "AIzaSyAIC1aYmbC0zeY5-hGhYVLv7u-BVlpMsWM",
-      authDomain: "anonimi-a234d.firebaseapp.com",
-      projectId: "anonimi-a234d",
-      storageBucket: "anonimi-a234d.firebasestorage.app",
-      messagingSenderId: "84306555594",
-      appId: "1:84306555594:web:9cc3be764fb71af94bba33",
-      measurementId: "G-XMF4MLBRQ5"
-    };
+                <div class="bg-amber-500/15 border border-amber-500/30 rounded-xl p-2.5 text-center text-xs text-amber-200">
+                    ⭐ Оплата доступна через Telegram Stars
+                </div>
 
-    const app = initializeApp(firebaseConfig);
-    const db = getFirestore(app);
-    const API_BASE_URL = "https://gogoanonim-gogotoper.mia0.amvera.tech";
-    const BOT_USERNAME = "anonimkalover_bot";
+                <div id="rouletteBox" class="bg-gradient-to-r from-purple-900/60 to-pink-900/60 border border-purple-500/40 rounded-2xl p-3 text-center space-y-2">
+                    <div id="rouletteDisplay" class="text-sm font-bold text-white py-1">🎰 Испытай удачу в рулетке!</div>
+                    <button onclick="startPayment('roulette_spin')" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-purple-500 to-pink-500 font-bold text-sm text-white shadow-md active:scale-95 transition">
+                        Крутить барабан — 15 ⭐
+                    </button>
+                </div>
 
-    const tg = window.Telegram?.WebApp;
-    if (tg) { tg.ready(); tg.expand(); }
+                <div class="grid grid-cols-2 gap-2.5">
+                    <button onclick="startPayment('time_5')" class="p-3 rounded-2xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700 text-left space-y-1 transition active:scale-95">
+                        <div class="text-xs text-slate-400">Точное время</div>
+                        <div class="font-bold text-sm text-amber-400">5 ⭐</div>
+                    </button>
+                    <button onclick="startPayment('time_meta_10')" class="p-3 rounded-2xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700 text-left space-y-1 transition active:scale-95">
+                        <div class="text-xs text-slate-400">Время + Premium</div>
+                        <div class="font-bold text-sm text-amber-400">10 ⭐</div>
+                    </button>
+                    <button onclick="startPayment('letter_25')" class="p-3 rounded-2xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700 text-left space-y-1 transition active:scale-95">
+                        <div class="text-xs text-slate-400">+1 буква имени</div>
+                        <div class="font-bold text-sm text-amber-400">25 ⭐</div>
+                    </button>
+                    <button onclick="startPayment('full_100')" class="p-3 rounded-2xl bg-gradient-to-br from-amber-500/20 to-red-500/20 border border-amber-500/50 text-left space-y-1 transition active:scale-95">
+                        <div class="text-xs text-amber-200">Полное раскрытие</div>
+                        <div class="font-bold text-sm text-amber-300">100 ⭐</div>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
 
-    const currentUser = tg?.initDataUnsafe?.user || { id: 6209086013, first_name: "Гость", username: "", language_code: "ru", is_premium: false };
-    const startParam = tg?.initDataUnsafe?.start_param || new URLSearchParams(window.location.search).get("startapp") || "";
-    let activeMsgId = null;
-    let activeQuizOwnerId = null;
-    let loadedQuizData = null;
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+        import { getFirestore, collection, addDoc, getDocs, getDoc, setDoc, updateDoc, doc, query, where, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-    // Снег
-    const snowBox = document.getElementById("snowContainer");
-    for (let i = 0; i < 26; i++) {
-      const s = document.createElement("div");
-      s.className = "snowflake";
-      s.textContent = ["❄", "❅", "❆", "•"][i % 4];
-      s.style.left = Math.random() * 100 + "vw";
-      s.style.fontSize = (10 + Math.random() * 12) + "px";
-      s.style.opacity = (0.3 + Math.random() * 0.6);
-      s.style.animationDuration = (6 + Math.random() * 9) + "s";
-      s.style.animationDelay = (-Math.random() * 10) + "s";
-      snowBox.appendChild(s);
-    }
+        const firebaseConfig = {
+            apiKey: "AIzaSyAIC1aYmbC0zeY5-hGhYVLv7u-BVlpMsWM",
+            authDomain: "anonimi-a234d.firebaseapp.com",
+            projectId: "anonimi-a234d",
+            storageBucket: "anonimi-a234d.firebasestorage.app",
+            messagingSenderId: "84306555594",
+            appId: "1:84306555594:web:9cc3be764fb71af94bba33",
+            measurementId: "G-XMF4MLBRQ5"
+        };
 
-    document.getElementById("myRefLink").value = `https://t.me/${BOT_USERNAME}/app?startapp=${currentUser.id}`;
-    document.getElementById("myQuizLink").value = `https://t.me/${BOT_USERNAME}/app?startapp=quiz_${currentUser.id}`;
+        const API_BASE_URL = "https://gogoanonim-gogotoper.mia0.amvera.tech";
+        const BOT_USERNAME = "anonimkalover_bot";
 
-    window.switchTab = (tab) => {
-      document.getElementById("viewInbox").classList.toggle("hidden", tab !== "inbox");
-      document.getElementById("viewQuiz").classList.toggle("hidden", tab !== "quiz");
-      document.getElementById("tabInbox").className = tab === "inbox" ? "py-2.5 rounded-xl text-sm font-bold bg-sky-500 text-white shadow" : "py-2.5 rounded-xl text-sm font-bold text-slate-300";
-      document.getElementById("tabQuiz").className = tab === "quiz" ? "py-2.5 rounded-xl text-sm font-bold bg-amber-500 text-slate-950 shadow" : "py-2.5 rounded-xl text-sm font-bold text-slate-300";
-      if (tab === "quiz") loadMyQuizAndSky();
-    };
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
 
-    window.exitToHome = () => {
-      document.getElementById("viewSend").classList.add("hidden");
-      document.getElementById("viewTakeQuiz").classList.add("hidden");
-      document.getElementById("mainTabs").classList.remove("hidden");
-      switchTab("inbox");
-      loadMessages();
-    };
+        const tg = window.Telegram?.WebApp;
+        if (tg) {
+            tg.ready();
+            tg.expand();
+        }
 
-    window.copyLink = (id) => {
-      const el = document.getElementById(id);
-      el.select();
-      navigator.clipboard?.writeText(el.value);
-      tg?.showAlert("Ссылка скопирована! Отправь её друзьям 🎄");
-    };
+        const user = tg?.initDataUnsafe?.user || { id: 6209086013, first_name: "Гость", username: "", is_premium: false, language_code: "ru" };
+        const currentUserId = String(user.id);
+        const startParam = tg?.initDataUnsafe?.start_param || new URLSearchParams(window.location.search).get("startapp") || "";
 
-    window.shareLink = (id, text) => {
-      const url = encodeURIComponent(document.getElementById(id).value);
-      const msg = encodeURIComponent(text);
-      const shareUrl = `https://t.me/share/url?url=${url}&text=${msg}`;
-      if (tg) tg.openTelegramLink(shareUrl); else window.open(shareUrl, "_blank");
-    };
+        let selectedMsgId = null;
+        let selectedSenderOption = "free";
+        let quizDraftQuestions = [];
+        let activePlayQuiz = null;
+        let activePlayAnswers = [];
+        let currentPlayIndex = 0;
 
-    window.toggleExclusive = (picked) => {
-      if (picked === "optGold" && document.getElementById("optGold").checked) document.getElementById("optShield").checked = false;
-      if (picked === "optShield" && document.getElementById("optShield").checked) document.getElementById("optGold").checked = false;
-    };
+        // Генерация снежинок
+        function initSnow() {
+            const container = document.getElementById("snowContainer");
+            if (!container) return;
+            const flakes = ["❄", "❅", "❆", "•"];
+            for (let i = 0; i < 38; i++) {
+                const el = document.createElement("div");
+                el.className = "snowflake";
+                el.textContent = flakes[i % flakes.length];
+                el.style.left = Math.random() * 100 + "vw";
+                el.style.fontSize = (Math.random() * 12 + 8) + "px";
+                el.style.opacity = Math.random() * 0.7 + 0.3;
+                el.style.animationDuration = (Math.random() * 7 + 6) + "s";
+                el.style.animationDelay = (Math.random() * 6) + "s";
+                container.appendChild(el);
+            }
+        }
+        initSnow();
 
-    async function callStarsInvoice(tariff, msgId = "") {
-      const res = await fetch(`${API_BASE_URL}/create-stars-invoice`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ tariff, msg_id: msgId })
-      });
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        throw new Error(err.detail || "Ошибка сервера оплаты");
-      }
-      const data = await res.json();
-      return new Promise((resolve) => {
-        if (tg && tg.openInvoice) {
-          tg.openInvoice(data.invoice_link, (status) => resolve(status === "paid"));
+        // Салют / Конфетти
+        window.launchConfetti = function() {
+            const colors = ["#fbbf24", "#ef4444", "#22c55e", "#38bdf8", "#a855f7"];
+            for (let i = 0; i < 55; i++) {
+                const c = document.createElement("div");
+                c.style.position = "fixed";
+                c.style.left = Math.random() * 100 + "vw";
+                c.style.top = "-10px";
+                c.style.width = "8px";
+                c.style.height = "8px";
+                c.style.borderRadius = "2px";
+                c.style.backgroundColor = colors[i % colors.length];
+                c.style.zIndex = "9999";
+                c.style.pointerEvents = "none";
+                c.style.transition = "transform 2.5s ease-out, opacity 2.5s ease-out";
+                document.body.appendChild(c);
+                setTimeout(() => {
+                    c.style.transform = `translateY(${window.innerHeight + 40}px) rotate(${Math.random() * 720}deg)`;
+                    c.style.opacity = "0";
+                }, 30);
+                setTimeout(() => c.remove(), 2600);
+            }
+        };
+
+        // Навигация по вкладкам
+        window.switchTab = function(tab) {
+            ["inbox", "send", "quiz"].forEach(t => {
+                document.getElementById("section-" + t)?.classList.add("hidden");
+                const btn = document.getElementById("tab-" + t);
+                if (btn) {
+                    btn.classList.remove("bg-gradient-to-r", "from-red-500", "to-amber-500", "text-white", "shadow-lg");
+                    btn.classList.add("text-slate-300");
+                }
+            });
+            document.getElementById("section-" + tab)?.classList.remove("hidden");
+            const activeBtn = document.getElementById("tab-" + tab);
+            if (activeBtn) {
+                activeBtn.classList.remove("text-slate-300");
+                activeBtn.classList.add("bg-gradient-to-r", "from-red-500", "to-amber-500", "text-white", "shadow-lg");
+            }
+            if (tab === "inbox") loadInbox();
+            if (tab === "quiz") initQuizTab();
+        };
+
+        // Реферальная ссылка
+        const myRefLink = `https://t.me/${BOT_USERNAME}/app?startapp=${currentUserId}`;
+        const refInput = document.getElementById("myRefLink");
+        if (refInput) refInput.value = myRefLink;
+
+        window.copyRefLink = function() {
+            navigator.clipboard?.writeText(myRefLink);
+            tg?.showAlert("Ссылка скопирована! Отправь её друзьям или в канал 🎄");
+        };
+
+        window.shareRefLink = function() {
+            const shareUrl = `https://t.me/share/url?url=${encodeURIComponent(myRefLink)}&text=${encodeURIComponent("Напиши мне анонимно итоги 2026 года или тайное признание 🎄👇")}`;
+            if (tg?.openTelegramLink) tg.openTelegramLink(shareUrl);
+            else window.open(shareUrl, "_blank");
+        };
+
+        // Выбор опции отправителя
+        window.selectSenderOption = function(opt) {
+            selectedSenderOption = opt;
+            ["free", "burn", "gold", "shield"].forEach(o => {
+                const el = document.getElementById("opt-" + o);
+                if (!el) return;
+                el.classList.remove("border-amber-400", "bg-amber-500/20", "border-cyan-400", "bg-cyan-500/20", "border-purple-400", "bg-purple-500/20");
+                el.classList.add("border-slate-700/70");
+            });
+            const active = document.getElementById("opt-" + opt);
+            if (active) {
+                active.classList.remove("border-slate-700/70");
+                if (opt === "gold") active.classList.add("border-amber-400", "bg-amber-500/20");
+                else if (opt === "shield") active.classList.add("border-purple-400", "bg-purple-500/20");
+                else active.classList.add("border-cyan-400", "bg-cyan-500/20");
+            }
+        };
+
+        // Отправка письма
+        window.sendMessage = async function() {
+            const textEl = document.getElementById("msgText");
+            const text = textEl?.value.trim();
+            if (!text) return tg?.showAlert("Напиши текст послания!");
+
+            const recipientId = (startParam && !startParam.startsWith("quiz_")) ? startParam : currentUserId;
+            const btn = document.getElementById("sendBtn");
+            btn.disabled = true;
+            btn.textContent = "⏳ Отправка...";
+
+            try {
+                if (selectedSenderOption === "gold" || selectedSenderOption === "shield") {
+                    const tariff = selectedSenderOption === "gold" ? "gold_envelope" : "shield_100";
+                    const res = await fetch(`${API_BASE_URL}/create-stars-invoice`, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ tariff, msg_id: "" })
+                    });
+                    const data = await res.json();
+                    if (!data.invoice_link) throw new Error(data.detail || "Ошибка создания счёта");
+
+                    await new Promise((resolve, reject) => {
+                        if (!tg?.openInvoice) return reject(new Error("Откройте приложение внутри Telegram"));
+                        tg.openInvoice(data.invoice_link, (status) => {
+                            if (status === "paid") resolve();
+                            else reject(new Error("Оплата не завершена"));
+                        });
+                    });
+                }
+
+                const now = Date.now();
+                await addDoc(collection(db, "messages"), {
+                    recipientId,
+                    senderId: currentUserId,
+                    senderName: user.first_name || "Аноним",
+                    senderUsername: user.username || "",
+                    senderPremium: Boolean(user.is_premium),
+                    senderLang: user.language_code || "ru",
+                    text,
+                    isGold: selectedSenderOption === "gold",
+                    hasShield: selectedSenderOption === "shield",
+                    isFrozen: selectedSenderOption === "burn",
+                    unfrozen: false,
+                    expiresAt: selectedSenderOption === "burn" ? now + 15 * 60 * 1000 : null,
+                    unlockedTime: false,
+                    unlockedMeta: false,
+                    revealedLetters: 0,
+                    unlockedFull: false,
+                    createdAt: serverTimestamp(),
+                    createdAtMs: now
+                });
+
+                textEl.value = "";
+                selectSenderOption("free");
+                launchConfetti();
+                tg?.showAlert("🎄 Тайное письмо успешно отправлено!");
+                switchTab("inbox");
+            } catch (err) {
+                tg?.showAlert("Ошибка: " + err.message);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = "🎁 Отправить тайное письмо";
+            }
+        };
+
+        // Загрузка входящих
+        async function loadInbox() {
+            const listEl = document.getElementById("inboxList");
+            if (!listEl) return;
+            listEl.innerHTML = `<div class="text-center text-slate-400 text-sm py-8">❄️ Загружаем новогоднюю почту...</div>`;
+
+            try {
+                const q = query(collection(db, "messages"), where("recipientId", "==", currentUserId));
+                const snap = await getDocs(q);
+                const msgs = [];
+                const senderCounts = {};
+
+                snap.forEach(d => {
+                    const data = d.data();
+                    msgs.push({ id: d.id, ...data });
+                    if (data.senderId) {
+                        senderCounts[data.senderId] = (senderCounts[data.senderId] || 0) + 1;
+                    }
+                });
+
+                msgs.sort((a, b) => {
+                    if (a.isGold && !b.isGold) return -1;
+                    if (!a.isGold && b.isGold) return 1;
+                    return (b.createdAtMs || 0) - (a.createdAtMs || 0);
+                });
+
+                if (msgs.some(m => m.isGold)) launchConfetti();
+
+                if (msgs.length === 0) {
+                    listEl.innerHTML = `<div class="glass rounded-3xl p-6 text-center space-y-2 border border-slate-700/60">
+                        <div class="text-4xl">📭</div>
+                        <div class="font-bold text-slate-200">Пока нет писем</div>
+                        <p class="text-xs text-slate-400">Скопируй свою ссылку выше и выложи в канал или сторис, чтобы получить первые поздравления!</p>
+                    </div>`;
+                    return;
+                }
+
+                listEl.innerHTML = msgs.map(m => {
+                    const repeatCount = senderCounts[m.senderId] || 1;
+                    const isFrozenNow = m.isFrozen && !m.unfrozen;
+                    const dateStr = m.createdAtMs ? new Date(m.createdAtMs).toLocaleString("ru-RU", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" }) : "Недавно";
+
+                    let hintsHtml = "";
+                    if (m.hasShield) {
+                        hintsHtml = `<div class="bg-purple-950/60 border border-purple-500/40 rounded-xl p-2.5 text-xs text-purple-200 flex items-center gap-2">
+                            <span>🛡️</span>
+                            <span>Защищено абсолютным щитом — автора невозможно раскрыть</span>
+                        </div>`;
+                    } else {
+                        const clues = [];
+                        if (m.unlockedTime) clues.push(`🕒 Отправлено: <b>${dateStr}</b>`);
+                        if (m.unlockedMeta) clues.push(`💎 Premium: <b>${m.senderPremium ? "Да" : "Нет"}</b> • Язык: <b>${m.senderLang}</b>`);
+                        if (m.revealedLetters > 0 && !m.unlockedFull) {
+                            const name = m.senderName || "Аноним";
+                            const part = name.slice(0, m.revealedLetters);
+                            clues.push(`🔤 Имя начинается на: <b>${part}***</b>`);
+                        }
+                        if (m.unlockedFull) {
+                            clues.push(`🎭 Автор: <b>${m.senderName}</b> ${m.senderUsername ? `(@${m.senderUsername})` : ""} • ID: <code>${m.senderId}</code>`);
+                        }
+                        if (clues.length > 0) {
+                            hintsHtml = `<div class="bg-emerald-950/50 border border-emerald-500/30 rounded-xl p-2.5 text-xs text-emerald-200 space-y-1">${clues.map(c => `<div>${c}</div>`).join("")}</div>`;
+                        }
+                    }
+
+                    return `
+                    <div class="glass rounded-3xl p-4 space-y-3 border ${m.isGold ? "border-amber-400 shadow-[0_0_25px_rgba(251,191,36,0.25)] bg-gradient-to-br from-amber-500/15 to-slate-900/80" : "border-slate-700/70"}">
+                        <div class="flex items-center justify-between gap-2 flex-wrap">
+                            <span class="text-xs font-bold px-2.5 py-1 rounded-full ${m.isGold ? "bg-amber-400 text-slate-950" : "bg-slate-800 text-amber-300"}">
+                                ${m.isGold ? "👑 VIP Золотое послание" : "🎄 Тайное письмо"}
+                            </span>
+                            ${repeatCount > 1 ? `<span class="text-[11px] bg-rose-500/20 border border-rose-500/40 text-rose-200 px-2 py-0.5 rounded-full">🔥 Прислал ${repeatCount} писем</span>` : ""}
+                        </div>
+
+                        ${isFrozenNow ? `
+                            <div class="relative rounded-2xl bg-cyan-950/40 border border-cyan-500/40 p-4 text-center space-y-2.5">
+                                <div class="text-xs text-cyan-200 font-semibold">❄️ Письмо заморожено отправителем</div>
+                                <div class="blur-sm select-none text-sm text-slate-300">Скрытое новогоднее послание специально для тебя...</div>
+                                <button onclick="unfreezeMessage('${m.id}')" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-500 font-bold text-xs text-slate-950 shadow-lg active:scale-95 transition">
+                                    🔥 Разморозить и прочитать — 10 ⭐
+                                </button>
+                            </div>
+                        ` : `
+                            <p class="text-sm text-white leading-relaxed whitespace-pre-wrap">${escapeHtml(m.text)}</p>
+                        `}
+
+                        ${hintsHtml}
+
+                        ${(!m.hasShield && !m.unlockedFull && !isFrozenNow) ? `
+                            <button onclick="openPayModal('${m.id}')" class="w-full py-2.5 rounded-xl bg-slate-800/90 hover:bg-slate-800 border border-amber-500/30 text-amber-300 font-semibold text-xs transition active:scale-95">
+                                🔮 Узнать, кто написал (от 5 ⭐)
+                            </button>
+                        ` : ""}
+                    </div>`;
+                }).join("");
+            } catch (err) {
+                listEl.innerHTML = `<div class="text-center text-rose-400 text-xs py-6">Ошибка загрузки писем: ${err.message}</div>`;
+            }
+        }
+
+        function escapeHtml(str) {
+            return String(str).replace(/[&<>"']/g, s => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[s]));
+        }
+
+        // Разморозка письма за 10 Stars
+        window.unfreezeMessage = async function(msgId) {
+            selectedMsgId = msgId;
+            await startPayment("unfreeze_10");
+        };
+
+        window.openPayModal = function(msgId) {
+            selectedMsgId = msgId;
+            document.getElementById("payModal")?.classList.remove("hidden");
+        };
+
+        window.closePayModal = function() {
+            document.getElementById("payModal")?.classList.add("hidden");
+        };
+
+        // Оплата Stars
+        window.startPayment = async function(tariff) {
+            if (!selectedMsgId) return;
+            try {
+                if (tariff === "roulette_spin") {
+                    const disp = document.getElementById("rouletteDisplay");
+                    if (disp) disp.textContent = "🎲 Готовим барабан удачи...";
+                }
+
+                const res = await fetch(`${API_BASE_URL}/create-stars-invoice`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ tariff, msg_id: selectedMsgId })
+                });
+                const data = await res.json();
+                if (!res.ok || !data.invoice_link) {
+                    throw new Error(data.detail || "Не удалось создать счёт");
+                }
+
+                if (!tg?.openInvoice) {
+                    tg?.showAlert("Откройте приложение внутри Telegram для оплаты Stars");
+                    return;
+                }
+
+                tg.openInvoice(data.invoice_link, async (status) => {
+                    if (status === "paid") {
+                        // Мгновенное локальное обновление для надёжности
+                        const ref = doc(db, "messages", selectedMsgId);
+                        if (tariff === "unfreeze_10") {
+                            await updateDoc(ref, { unfrozen: true, isFrozen: false });
+                        }
+                        closePayModal();
+                        launchConfetti();
+                        tg?.showAlert("✅ Оплата прошла! Данные обновлены 🎄");
+                        setTimeout(loadInbox, 1200);
+                    }
+                });
+            } catch (err) {
+                tg?.showAlert("Ошибка оплаты: " + err.message);
+            }
+        };
+
+        // ==================== КОНСТРУКТОР ТЕСТА О СЕБЕ (10 ВОПРОСОВ) ====================
+        const DEFAULT_QUESTIONS = [
+            { q: "Какой мой любимый напиток?", options: ["Кофе", "Чай", "Кола / Энергетик", "Сок / Вода"], correct: 0 },
+            { q: "Во сколько я обычно ложусь спать?", options: ["До 23:00", "Около полуночи", "В 1–2 ночи", "Под утро"], correct: 2 },
+            { q: "Что я выберу на идеальный вечер?", options: ["Тусовка с друзьями", "Фильм под пледом", "Видеоигры / TikTok", "Прогулка по ночному городу"], correct: 1 },
+            { q: "Какое время года мне нравится больше всего?", options: ["Зима ❄️", "Весна 🌸", "Лето ☀️", "Осень 🍂"], correct: 2 },
+            { q: "Моя главная суперсила в компании?", options: ["Чувство юмора", "Умение выслушать", "Генератор безумных идей", "Всегда опаздываю"], correct: 0 },
+            { q: "Какой подарок на Новый год порадует меня сильнее?", options: ["Деньги / Сертификат", "Гаджет или техника", "Что-то сделанное с душой", "Путешествие"], correct: 0 },
+            { q: "Как я веду себя, когда злюсь?", options: ["Молчу и ухожу в себя", "Сразу высказываю всё", "Шучу и перевожу тему", "Быстро отхожу"], correct: 3 },
+            { q: "Мой любимый жанр фильмов или сериалов?", options: ["Комедия", "Ужасы / Триллер", "Фантастика / Фэнтези", "Драма / Мелодрама"], correct: 2 },
+            { q: "Что для меня важнее всего в людях?", options: ["Честность", "Чувство юмора", "Верность", "Амбиции"], correct: 0 },
+            { q: "Как я обычно провожу утро выходного дня?", options: ["Сплю до обеда", "Встаю рано и делаю дела", "Залипаю в телефоне в кровати", "Вкусно завтракаю"], correct: 2 }
+        ];
+
+        async function initQuizTab() {
+            const quizRef = doc(db, "quizzes", currentUserId);
+            const snap = await getDoc(quizRef);
+            if (snap.exists() && Array.isArray(snap.data().questions) && snap.data().questions.length > 0) {
+                quizDraftQuestions = snap.data().questions;
+            } else {
+                quizDraftQuestions = JSON.parse(JSON.stringify(DEFAULT_QUESTIONS));
+            }
+            renderQuizEditor();
+            renderStarSky(currentUserId, "starSkyCanvas", "starSkyList");
+
+            const quizLinkEl = document.getElementById("myQuizLink");
+            if (quizLinkEl) quizLinkEl.value = `https://t.me/${BOT_USERNAME}/app?startapp=quiz_${currentUserId}`;
+        }
+
+        function renderQuizEditor() {
+            const container = document.getElementById("quizEditorList");
+            if (!container) return;
+            container.innerHTML = quizDraftQuestions.map((item, qIdx) => `
+                <div class="bg-slate-900/80 border border-slate-700/80 rounded-2xl p-3 space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-bold text-amber-400">Вопрос ${qIdx + 1} из ${quizDraftQuestions.length}</span>
+                        ${quizDraftQuestions.length > 1 ? `<button onclick="removeQuizQuestion(${qIdx})" class="text-[11px] text-rose-400 hover:underline">Удалить</button>` : ""}
+                    </div>
+                    <input type="text" value="${escapeHtml(item.q)}" oninput="updateQuestionText(${qIdx}, this.value)"
+                        class="w-full bg-slate-800 border border-slate-600 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-400"
+                        placeholder="Введите текст вопроса...">
+                    <div class="space-y-1.5 pt-1">
+                        ${item.options.map((opt, oIdx) => `
+                            <div class="flex items-center gap-2">
+                                <input type="radio" name="correct_${qIdx}" ${item.correct === oIdx ? "checked" : ""} onchange="setCorrectOption(${qIdx}, ${oIdx})" class="accent-emerald-400 w-4 h-4">
+                                <input type="text" value="${escapeHtml(opt)}" oninput="updateOptionText(${qIdx}, ${oIdx}, this.value)"
+                                    class="flex-1 bg-slate-800/70 border ${item.correct === oIdx ? "border-emerald-500/60" : "border-slate-700"} rounded-lg px-2.5 py-1.5 text-xs text-slate-200 focus:outline-none"
+                                    placeholder="Вариант ответа ${oIdx + 1}">
+                                ${item.options.length > 2 ? `<button onclick="removeOption(${qIdx}, ${oIdx})" class="text-slate-500 hover:text-rose-400 text-xs px-1">✕</button>` : ""}
+                            </div>
+                        `).join("")}
+                    </div>
+                    ${item.options.length < 5 ? `
+                        <button onclick="addOption(${qIdx})" class="text-[11px] text-cyan-300 hover:text-cyan-200 pt-1">+ Добавить свой вариант ответа</button>
+                    ` : ""}
+                </div>
+            `).join("");
+        }
+
+        window.updateQuestionText = (qIdx, val) => { quizDraftQuestions[qIdx].q = val; };
+        window.updateOptionText = (qIdx, oIdx, val) => { quizDraftQuestions[qIdx].options[oIdx] = val; };
+        window.setCorrectOption = (qIdx, oIdx) => { quizDraftQuestions[qIdx].correct = oIdx; renderQuizEditor(); };
+        window.addOption = (qIdx) => {
+            if (quizDraftQuestions[qIdx].options.length < 5) {
+                quizDraftQuestions[qIdx].options.push("Новый вариант");
+                renderQuizEditor();
+            }
+        };
+        window.removeOption = (qIdx, oIdx) => {
+            if (quizDraftQuestions[qIdx].options.length > 2) {
+                quizDraftQuestions[qIdx].options.splice(oIdx, 1);
+                if (quizDraftQuestions[qIdx].correct >= quizDraftQuestions[qIdx].options.length) {
+                    quizDraftQuestions[qIdx].correct = 0;
+                }
+                renderQuizEditor();
+            }
+        };
+        window.addQuizQuestion = () => {
+            if (quizDraftQuestions.length >= 10) return tg?.showAlert("Максимум 10 вопросов в тесте!");
+            quizDraftQuestions.push({ q: "Новый вопрос обо мне?", options: ["Вариант 1", "Вариант 2", "Вариант 3"], correct: 0 });
+            renderQuizEditor();
+        };
+        window.removeQuizQuestion = (qIdx) => {
+            if (quizDraftQuestions.length > 1) {
+                quizDraftQuestions.splice(qIdx, 1);
+                renderQuizEditor();
+            }
+        };
+
+        window.saveMyQuiz = async function() {
+            const btn = document.getElementById("saveQuizBtn");
+            btn.disabled = true;
+            btn.textContent = "⏳ Сохраняем...";
+            try {
+                await setDoc(doc(db, "quizzes", currentUserId), {
+                    ownerId: currentUserId,
+                    ownerName: user.first_name || "Друг",
+                    questions: quizDraftQuestions,
+                    updatedAtMs: Date.now()
+                }, { merge: true });
+                launchConfetti();
+                tg?.showAlert("🌟 Твой новогодний тест сохранён! Отправляй ссылку друзьям!");
+            } catch (e) {
+                tg?.showAlert("Ошибка сохранения: " + e.message);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = "💾 Сохранить тест и обновить ссылку";
+            }
+        };
+
+        window.copyQuizLink = function() {
+            const link = `https://t.me/${BOT_USERNAME}/app?startapp=quiz_${currentUserId}`;
+            navigator.clipboard?.writeText(link);
+            tg?.showAlert("Ссылка на твой тест скопирована! 🌠");
+        };
+
+        window.shareQuizLink = function() {
+            const link = `https://t.me/${BOT_USERNAME}/app?startapp=quiz_${currentUserId}`;
+            const shareUrl = `https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent("Насколько хорошо ты меня знаешь? Пройди мой новогодний тест и займи место на звёздном небе 🌟🎄")}`;
+            if (tg?.openTelegramLink) tg.openTelegramLink(shareUrl);
+            else window.open(shareUrl, "_blank");
+        };
+
+        // Рендер Звёздного Новогоднего Неба (Рейтинг друзей)
+        async function renderStarSky(ownerId, skyId, listId) {
+            const skyEl = document.getElementById(skyId);
+            const listEl = document.getElementById(listId);
+            if (!skyEl || !listEl) return;
+
+            try {
+                const resSnap = await getDocs(collection(db, "quizzes", ownerId, "results"));
+                const results = [];
+                resSnap.forEach(d => results.push({ id: d.id, ...d.data() }));
+                results.sort((a, b) => (b.score || 0) - (a.score || 0) || (a.updatedAtMs || 0) - (b.updatedAtMs || 0));
+
+                // Очищаем старые звёзды, оставляя фон
+                skyEl.querySelectorAll(".friend-star").forEach(el => el.remove());
+
+                if (results.length === 0) {
+                    listEl.innerHTML = `<div class="text-center text-xs text-slate-400 py-2">Пока никто не прошёл тест — будь первым или отправь ссылку друзьям! ✨</div>`;
+                    return;
+                }
+
+                results.forEach((r, idx) => {
+                    const total = r.total || 10;
+                    const ratio = Math.min(1, Math.max(0, (r.score || 0) / total));
+                    // Чем больше правильных ответов, тем выше звезда в небе (top от 12% до 82%)
+                    const topPercent = Math.round(82 - ratio * 68);
+                    const leftPercent = Math.round(12 + ((idx * 29 + (r.score || 0) * 17) % 76));
+
+                    const star = document.createElement("div");
+                    star.className = "friend-star absolute flex flex-col items-center transform -translate-x-1/2 -translate-y-1/2 transition-all duration-700";
+                    star.style.top = topPercent + "%";
+                    star.style.left = leftPercent + "%";
+                    star.innerHTML = `
+                        <div class="text-lg drop-shadow-[0_0_8px_rgba(251,191,36,0.9)] animate-pulse">${idx === 0 ? "🌟" : "⭐"}</div>
+                        <div class="bg-slate-950/85 border border-amber-400/50 rounded-full px-2 py-0.5 text-[10px] font-bold text-amber-200 whitespace-nowrap shadow">
+                            ${escapeHtml(r.playerName || "Друг")} (${r.score}/${total})
+                        </div>
+                    `;
+                    skyEl.appendChild(star);
+                });
+
+                listEl.innerHTML = results.map((r, idx) => `
+                    <div class="flex items-center justify-between bg-slate-900/70 border border-slate-800 rounded-xl px-3 py-2 text-xs">
+                        <div class="flex items-center gap-2">
+                            <span class="font-bold text-amber-400">#${idx + 1}</span>
+                            <span class="text-white font-medium">${escapeHtml(r.playerName || "Друг")}</span>
+                        </div>
+                        <span class="font-bold text-emerald-300">${r.score} / ${r.total || 10} ⭐</span>
+                    </div>
+                `).join("");
+            } catch (e) {
+                listEl.innerHTML = `<div class="text-xs text-rose-400">Ошибка загрузки звёздного неба</div>`;
+            }
+        }
+
+        // Открытие теста друга по ссылке ?startapp=quiz_ID
+        async function checkIncomingQuiz() {
+            if (!startParam.startsWith("quiz_")) return;
+            const ownerId = startParam.replace("quiz_", "");
+            const quizSnap = await getDoc(doc(db, "quizzes", ownerId));
+            if (!quizSnap.exists()) {
+                tg?.showAlert("Этот тест ещё не создан автором 🎄");
+                return;
+            }
+
+            activePlayQuiz = { ownerId, ...quizSnap.data() };
+            document.getElementById("quizPlayTitle").textContent = `🌟 Тест от ${activePlayQuiz.ownerName || "друга"}`;
+            document.getElementById("quizPlayModal")?.classList.remove("hidden");
+
+            // Проверяем, проходил ли уже пользователь этот тест
+            const prevRes = await getDoc(doc(db, "quizzes", ownerId, "results", currentUserId));
+            if (prevRes.exists() && !prevRes.data().canRetry) {
+                document.getElementById("quizPlayBody")?.classList.add("hidden");
+                document.getElementById("quizLockedRetry")?.classList.remove("hidden");
+                return;
+            }
+
+            currentPlayIndex = 0;
+            activePlayAnswers = [];
+            document.getElementById("quizLockedRetry")?.classList.add("hidden");
+            document.getElementById("quizPlayBody")?.classList.remove("hidden");
+            renderPlayQuestion();
+        }
+
+        function renderPlayQuestion() {
+            const body = document.getElementById("quizPlayBody");
+            const qs = activePlayQuiz.questions || [];
+            if (currentPlayIndex >= qs.length) {
+                finishPlayQuiz();
+                return;
+            }
+            const item = qs[currentPlayIndex];
+            document.getElementById("quizProgressText").textContent = `Вопрос ${currentPlayIndex + 1} из ${qs.length}`;
+            body.innerHTML = `
+                <div class="text-sm font-bold text-white py-2">${escapeHtml(item.q)}</div>
+                <div class="space-y-2">
+                    ${item.options.map((opt, idx) => `
+                        <button onclick="answerQuizQuestion(${idx})" class="w-full text-left p-3 rounded-xl bg-slate-800/90 hover:bg-indigo-600/40 border border-slate-700 hover:border-amber-400 text-xs text-slate-100 transition active:scale-95">
+                            ${escapeHtml(opt)}
+                        </button>
+                    `).join("")}
+                </div>
+            `;
+        }
+
+        window.answerQuizQuestion = function(optIdx) {
+            activePlayAnswers.push(optIdx);
+            currentPlayIndex++;
+            renderPlayQuestion();
+        };
+
+        async function finishPlayQuiz() {
+            const qs = activePlayQuiz.questions || [];
+            let score = 0;
+            qs.forEach((q, idx) => {
+                if (activePlayAnswers[idx] === q.correct) score++;
+            });
+
+            await setDoc(doc(db, "quizzes", activePlayQuiz.ownerId, "results", currentUserId), {
+                playerId: currentUserId,
+                playerName: user.first_name || "Друг",
+                score,
+                total: qs.length,
+                canRetry: false,
+                updatedAtMs: Date.now()
+            });
+
+            launchConfetti();
+            const body = document.getElementById("quizPlayBody");
+            document.getElementById("quizProgressText").textContent = "Результат на звёздном небе!";
+            body.innerHTML = `
+                <div class="text-center space-y-3 py-3">
+                    <div class="text-4xl">🌠</div>
+                    <div class="text-lg font-bold text-amber-300">Ты набрал ${score} из ${qs.length}!</div>
+                    <p class="text-xs text-slate-300">Твоя звезда зажглась на новогоднем небе. Хочешь подняться ещё выше?</p>
+                    <button onclick="buyQuizRetry()" class="w-full py-3 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 font-bold text-xs text-slate-950 shadow-lg">
+                        🔄 Перепройти тест — 50 ⭐
+                    </button>
+                    <button onclick="closeQuizModal()" class="w-full py-2.5 rounded-xl bg-slate-800 text-xs text-slate-300">
+                        Посмотреть звёздное небо
+                    </button>
+                </div>
+            `;
+            switchTab("quiz");
+            renderStarSky(activePlayQuiz.ownerId, "starSkyCanvas", "starSkyList");
+        }
+
+        window.buyQuizRetry = async function() {
+            if (!activePlayQuiz) return;
+            try {
+                const res = await fetch(`${API_BASE_URL}/create-stars-invoice`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ tariff: "quiz_retry_50", msg_id: activePlayQuiz.ownerId })
+                });
+                const data = await res.json();
+                if (!data.invoice_link) throw new Error(data.detail || "Ошибка создания счёта");
+
+                if (!tg?.openInvoice) return tg?.showAlert("Откройте приложение внутри Telegram");
+                tg.openInvoice(data.invoice_link, async (status) => {
+                    if (status === "paid") {
+                        await setDoc(doc(db, "quizzes", activePlayQuiz.ownerId, "results", currentUserId), { canRetry: true }, { merge: true });
+                        currentPlayIndex = 0;
+                        activePlayAnswers = [];
+                        document.getElementById("quizLockedRetry")?.classList.add("hidden");
+                        document.getElementById("quizPlayBody")?.classList.remove("hidden");
+                        renderPlayQuestion();
+                    }
+                });
+            } catch (e) {
+                tg?.showAlert("Ошибка оплаты: " + e.message);
+            }
+        };
+
+        window.closeQuizModal = function() {
+            document.getElementById("quizPlayModal")?.classList.add("hidden");
+        };
+
+        // Инициализация при запуске
+        if (startParam.startsWith("quiz_")) {
+            switchTab("quiz");
+            checkIncomingQuiz();
+        } else if (startParam) {
+            switchTab("send");
         } else {
-          window.open(data.invoice_link, "_blank");
-          resolve(false);
+            switchTab("inbox");
         }
-      });
-    }
-
-    // ОТПРАВКА ПИСЬМА
-    window.handleSendMessage = async () => {
-      const text = document.getElementById("msgInput").value.trim();
-      if (!text) return tg?.showAlert("Напиши текст письма!");
-
-      const isFrozen = document.getElementById("optFreeze").checked;
-      const isGold = document.getElementById("optGold").checked;
-      const hasShield = document.getElementById("optShield").checked;
-
-      const btn = document.getElementById("sendBtn");
-      btn.disabled = true;
-      btn.textContent = "⏳ Обработка...";
-
-      try {
-        if (isGold) {
-          const paid = await callStarsInvoice("gold_envelope");
-          if (!paid) { btn.disabled = false; btn.textContent = "🎄 Отправить анонимно"; return; }
-        } else if (hasShield) {
-          const paid = await callStarsInvoice("shield_100");
-          if (!paid) { btn.disabled = false; btn.textContent = "🎄 Отправить анонимно"; return; }
-        }
-
-        await addDoc(collection(db, "messages"), {
-          recipientId: String(startParam),
-          text,
-          senderId: String(currentUser.id),
-          senderName: currentUser.first_name || "Аноним",
-          senderUsername: currentUser.username || "",
-          senderLang: currentUser.language_code || "ru",
-          senderPremium: Boolean(currentUser.is_premium),
-          isFrozen,
-          unfrozen: false,
-          isGold,
-          hasShield,
-          unlockedTime: false,
-          unlockedMeta: false,
-          revealedLetters: 0,
-          unlockedFull: false,
-          createdAt: serverTimestamp(),
-          createdAtMs: Date.now()
-        });
-
-        document.getElementById("msgInput").value = "";
-        tg?.showAlert("🎄 Тайное письмо отправлено! Теперь создай свою ссылку или тест о себе.");
-        exitToHome();
-      } catch (e) {
-        tg?.showAlert("Ошибка: " + e.message);
-      } finally {
-        btn.disabled = false;
-        btn.textContent = "🎄 Отправить анонимно";
-      }
-    };
-
-    // ЗАГРУЗКА ВХОДЯЩИХ ПИСЕМ
-    async function loadMessages() {
-      const list = document.getElementById("messagesList");
-      try {
-        const q = query(collection(db, "messages"), where("recipientId", "==", String(currentUser.id)));
-        const snap = await getDocs(q);
-        const items = [];
-        const senderCounts = {};
-
-        snap.forEach(d => {
-          const data = { id: d.id, ...d.data() };
-          items.push(data);
-          if (data.senderId) senderCounts[data.senderId] = (senderCounts[data.senderId] || 0) + 1;
-        });
-
-        items.sort((a, b) => (b.isGold ? 1 : 0) - (a.isGold ? 1 : 0) || (b.createdAtMs || 0) - (a.createdAtMs || 0));
-
-        if (!items.length) {
-          list.innerHTML = `<div class="glass rounded-2xl p-6 text-center text-sm text-slate-400">Пока нет писем. Поделись ссылкой в профиле или канале! 🎄</div>`;
-          return;
-        }
-
-        if (items.some(m => m.isGold)) launchConfetti();
-
-        list.innerHTML = items.map(m => {
-          const countFromSame = senderCounts[m.senderId] || 1;
-          const isStillFrozen = m.isFrozen && !m.unfrozen;
-          const cardClass = m.isGold ? "gold-card" : (m.hasShield ? "shield-card" : "glass");
-
-          let hintsHtml = "";
-          if (m.unlockedTime && m.createdAtMs) {
-            const dt = new Date(m.createdAtMs).toLocaleString("ru-RU", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" });
-            hintsHtml += `<div class="text-xs text-sky-300">⏰ Отправлено: <b>${dt}</b></div>`;
-          }
-          if (m.unlockedMeta) {
-            hintsHtml += `<div class="text-xs text-indigo-300">💎 Premium: <b>${m.senderPremium ? "Есть" : "Нет"}</b> • Язык: <b>${m.senderLang}</b></div>`;
-          }
-          if (m.revealedLetters > 0 && !m.unlockedFull) {
-            const part = (m.senderName || "Аноним").slice(0, m.revealedLetters);
-            hintsHtml += `<div class="text-xs text-emerald-300">🔤 Начало имени: <b>${part}***</b></div>`;
-          }
-          if (m.unlockedFull) {
-            const uname = m.senderUsername ? `@${m.senderUsername}` : "нет username";
-            hintsHtml += `<div class="text-xs text-amber-300 bg-amber-500/15 p-2 rounded-xl border border-amber-400/30">🔥 Автор: <b>${m.senderName}</b> (${uname}, ID: ${m.senderId})</div>`;
-          }
-
-          let actionBlock = "";
-          if (isStillFrozen) {
-            actionBlock = `
-              <div class="p-3 rounded-xl bg-cyan-950/70 border border-cyan-400/40 text-center space-y-2">
-                <div class="text-xs text-cyan-200 font-semibold">❄️ Письмо заморожено отправителем!</div>
-                <button onclick="unfreezeMessage('${m.id}')" class="w-full py-2 rounded-xl bg-gradient-to-r from-cyan-400 to-sky-500 text-slate-950 font-extrabold text-xs">
-                  🔥 Разморозить и восстановить за 10 ⭐
-                </button>
-              </div>`;
-          } else if (m.hasShield) {
-            actionBlock = `<div class="text-[11px] text-sky-300 bg-sky-500/15 border border-sky-400/30 rounded-xl px-3 py-2 text-center font-semibold">🛡️ Защищено абсолютным щитом — автора невозможно узнать</div>`;
-          } else if (!m.unlockedFull) {
-            actionBlock = `<button onclick="openPayModal('${m.id}')" class="w-full py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold text-amber-300">🔍 Узнать, кто отправил</button>`;
-          }
-
-          return `
-            <div class="${cardClass} rounded-2xl p-4 space-y-2.5">
-              <div class="flex items-center justify-between gap-2 flex-wrap">
-                <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-white/10 text-slate-200">
-                  ${m.isGold ? "👑 Золотое письмо" : "💌 Тайное послание"}
-                </span>
-                ${countFromSame > 1 ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-rose-500/25 text-rose-200 border border-rose-400/30">🔥 Прислал уже ${countFromSame} писем</span>` : ""}
-              </div>
-              <div class="text-sm text-white leading-relaxed ${isStillFrozen ? "blur-sm select-none" : ""}">
-                ${isStillFrozen ? "Секретный текст скрыт под слоем новогоднего льда..." : escapeHtml(m.text)}
-              </div>
-              ${hintsHtml ? `<div class="space-y-1 pt-1">${hintsHtml}</div>` : ""}
-              ${actionBlock}
-            </div>`;
-        }).join("");
-      } catch (e) {
-        list.innerHTML = `<div class="text-center text-xs text-rose-400 py-4">Ошибка загрузки: ${e.message}</div>`;
-      }
-    }
-
-    window.unfreezeMessage = async (msgId) => {
-      try {
-        const paid = await callStarsInvoice("unfreeze_10", msgId);
-        if (paid) {
-          setTimeout(loadMessages, 1200);
-        }
-      } catch (e) {
-        tg?.showAlert("Ошибка: " + e.message);
-      }
-    };
-
-    window.openPayModal = (msgId) => {
-      activeMsgId = msgId;
-      document.getElementById("payModal").classList.remove("hidden");
-    };
-    window.closePayModal = () => document.getElementById("payModal").classList.add("hidden");
-
-    window.startPayment = async (tariff) => {
-      try {
-        const paid = await callStarsInvoice(tariff, activeMsgId);
-        if (paid) {
-          closePayModal();
-          setTimeout(loadMessages, 1200);
-        }
-      } catch (e) {
-        tg?.showAlert("Ошибка оплаты: " + e.message);
-      }
-    };
-
-    // КОНСТРУКТОР ТЕСТА О СЕБЕ
-    function renderQuizCreatorInputs(existing = null) {
-      const defaults = [
-        { q: "Мой любимый новогодний фильм?", opts: ["Один дома", "Гарри Поттер", "Ирония судьбы"], ans: 0 },
-        { q: "Что я выберу на новогодний стол?", opts: ["Оливье и мандарины", "Роллы и пиццу", "Красную икру"], ans: 0 },
-        { q: "Моя главная цель на 2027 год?", opts: ["Заработать миллион", "Путешествовать", "Найти любовь"], ans: 0 }
-      ];
-      const questions = existing?.questions || defaults;
-      document.getElementById("quizFormFields").innerHTML = questions.map((item, idx) => `
-        <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-700/80 space-y-2">
-          <input id="qText_${idx}" value="${escapeHtml(item.q)}" placeholder="Вопрос ${idx + 1}" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-bold text-white" />
-          ${[0, 1, 2].map(oIdx => `
-            <div class="flex items-center gap-2">
-              <input type="radio" name="qAns_${idx}" value="${oIdx}" ${item.ans === oIdx ? "checked" : ""} class="accent-emerald-400" />
-              <input id="qOpt_${idx}_${oIdx}" value="${escapeHtml(item.opts[oIdx] || "")}" placeholder="Вариант ${oIdx + 1}" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs text-slate-200" />
-            </div>
-          `).join("")}
-        </div>
-      `).join("");
-    }
-
-    async function loadMyQuizAndSky() {
-      const snap = await getDoc(doc(db, "quizzes", String(currentUser.id)));
-      if (snap.exists()) {
-        renderQuizCreatorInputs(snap.data());
-        document.getElementById("quizShareBlock").classList.remove("hidden");
-      } else {
-        renderQuizCreatorInputs(null);
-      }
-      await renderStarSky(String(currentUser.id), "skyCanvas");
-    }
-
-    window.saveMyQuiz = async () => {
-      const questions = [];
-      for (let i = 0; i < 3; i++) {
-        const q = document.getElementById(`qText_${i}`).value.trim();
-        const opts = [0, 1, 2].map(j => document.getElementById(`qOpt_${i}_${j}`).value.trim());
-        const ans = Number(document.querySelector(`input[name="qAns_${i}"]:checked`)?.value || 0);
-        if (!q || opts.some(o => !o)) return tg?.showAlert("Заполни все 3 вопроса и варианты ответов!");
-        questions.push({ q, opts, ans });
-      }
-      await setDoc(doc(db, "quizzes", String(currentUser.id)), {
-        ownerId: String(currentUser.id),
-        ownerName: currentUser.first_name || "Друг",
-        questions
-      });
-      document.getElementById("quizShareBlock").classList.remove("hidden");
-      tg?.showAlert("🌟 Тест сохранён! Отправь ссылку друзьям, чтобы заполнить звёздное небо.");
-      await renderStarSky(String(currentUser.id), "skyCanvas");
-    };
-
-    // ПРОХОЖДЕНИЕ ТЕСТА ДРУГА
-    async function openFriendQuiz(ownerId) {
-      activeQuizOwnerId = ownerId;
-      document.getElementById("mainTabs").classList.add("hidden");
-      document.getElementById("viewInbox").classList.add("hidden");
-      document.getElementById("viewTakeQuiz").classList.remove("hidden");
-
-      const snap = await getDoc(doc(db, "quizzes", ownerId));
-      if (!snap.exists()) {
-        document.getElementById("takeQuizQuestions").innerHTML = `<div class="text-xs text-rose-300">Этот тест ещё не создан.</div>`;
-        document.getElementById("submitQuizBtn").classList.add("hidden");
-        return;
-      }
-      loadedQuizData = snap.data();
-      document.getElementById("takeQuizTitle").textContent = `🌟 Тест от: ${loadedQuizData.ownerName}`;
-
-      const attemptRef = doc(db, "quizzes", ownerId, "results", String(currentUser.id));
-      const attemptSnap = await getDoc(attemptRef);
-      const alreadyTaken = attemptSnap.exists() && !attemptSnap.data().canRetry;
-
-      document.getElementById("quizLockedBox").classList.toggle("hidden", !alreadyTaken);
-      document.getElementById("submitQuizBtn").classList.toggle("hidden", alreadyTaken);
-
-      document.getElementById("takeQuizQuestions").innerHTML = loadedQuizData.questions.map((item, idx) => `
-        <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-700 space-y-2">
-          <div class="text-xs font-bold text-white">${idx + 1}. ${escapeHtml(item.q)}</div>
-          ${item.opts.map((opt, oIdx) => `
-            <label class="flex items-center gap-2 text-xs text-slate-200 cursor-pointer py-1">
-              <input type="radio" name="fAns_${idx}" value="${oIdx}" class="accent-amber-400" />
-              <span>${escapeHtml(opt)}</span>
-            </label>
-          `).join("")}
-        </div>
-      `).join("");
-
-      await renderStarSky(ownerId, "friendSkyCanvas");
-    }
-
-    window.payQuizRetry = async () => {
-      try {
-        const paid = await callStarsInvoice("quiz_retry_50", activeQuizOwnerId);
-        if (paid) {
-          await setDoc(doc(db, "quizzes", activeQuizOwnerId, "results", String(currentUser.id)), { canRetry: true }, { merge: true });
-          openFriendQuiz(activeQuizOwnerId);
-        }
-      } catch (e) {
-        tg?.showAlert("Ошибка: " + e.message);
-      }
-    };
-
-    window.submitFriendQuiz = async () => {
-      if (!loadedQuizData) return;
-      let score = 0;
-      for (let i = 0; i < loadedQuizData.questions.length; i++) {
-        const picked = document.querySelector(`input[name="fAns_${i}"]:checked`);
-        if (!picked) return tg?.showAlert("Ответь на все вопросы теста!");
-        if (Number(picked.value) === loadedQuizData.questions[i].ans) score++;
-      }
-
-      await setDoc(doc(db, "quizzes", activeQuizOwnerId, "results", String(currentUser.id)), {
-        userId: String(currentUser.id),
-        name: currentUser.first_name || "Гость",
-        score,
-        total: loadedQuizData.questions.length,
-        canRetry: false,
-        updatedAt: Date.now()
-      });
-
-      tg?.showAlert(`🌟 Ты ответил правильно на ${score} из ${loadedQuizData.questions.length}! Твоя звезда зажглась на небе!`);
-      openFriendQuiz(activeQuizOwnerId);
-    };
-
-    // ОТРИСОВКА ЗВЁЗДНОГО НЕБА С РЕЙТИНГОМ
-    async function renderStarSky(ownerId, canvasId) {
-      const box = document.getElementById(canvasId);
-      const resSnap = await getDocs(collection(db, "quizzes", ownerId, "results"));
-      const players = [];
-      resSnap.forEach(d => players.push(d.data()));
-      players.sort((a, b) => (b.score || 0) - (a.score || 0) || (a.updatedAt || 0) - (b.updatedAt || 0));
-
-      let starsHtml = "";
-      for (let i = 0; i < 35; i++) {
-        starsHtml += `<div class="star-dot" style="top:${Math.random()*95}%; left:${Math.random()*98}%;"></div>`;
-      }
-
-      if (!players.length) {
-        box.innerHTML = starsHtml + `<div class="text-center text-xs text-slate-400 pt-24">Пока никто не прошёл тест ✨</div>`;
-        return;
-      }
-
-      const nodes = players.map((p, idx) => {
-        const ratio = (p.score || 0) / (p.total || 3);
-        const topPct = Math.max(12, Math.min(78, 76 - ratio * 60 + (idx % 3) * 3));
-        const leftPct = 14 + ((idx * 27) % 72);
-        const isTop = idx === 0 && p.score > 0;
-        return `
-          <div style="position:absolute; top:${topPct}%; left:${leftPct}%; transform:translate(-50%,-50%);" class="text-center ${isTop ? "leader-star" : ""}">
-            <div class="text-lg leading-none">${isTop ? "🌟" : "⭐"}</div>
-            <div class="px-2 py-0.5 rounded-full bg-slate-900/90 border ${isTop ? "border-amber-400 text-amber-200" : "border-white/20 text-white"} text-[10px] font-bold whitespace-nowrap shadow">
-              ${escapeHtml(p.name)} (${p.score}/${p.total})
-            </div>
-          </div>`;
-      }).join("");
-
-      box.innerHTML = starsHtml + nodes;
-    }
-
-    function launchConfetti() {
-      for (let i = 0; i < 24; i++) {
-        const c = document.createElement("div");
-        c.textContent = ["✨", "🎉", "⭐", "🎄"][i % 4];
-        c.style.cssText = `position:fixed; top:10%; left:${Math.random()*100}vw; font-size:20px; z-index:60; pointer-events:none; transition:all 1.8s ease-out;`;
-        document.body.appendChild(c);
-        setTimeout(() => { c.style.top = "85vh"; c.style.opacity = "0"; }, 50);
-        setTimeout(() => c.remove(), 1900);
-      }
-    }
-
-    function escapeHtml(str) {
-      return String(str || "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
-    }
-
-    // РОУТИНГ ПРИ ЗАПУСКЕ
-    if (startParam.startsWith("quiz_")) {
-      openFriendQuiz(startParam.replace("quiz_", ""));
-    } else if (startParam && startParam !== String(currentUser.id)) {
-      document.getElementById("mainTabs").classList.add("hidden");
-      document.getElementById("viewInbox").classList.add("hidden");
-      document.getElementById("viewSend").classList.remove("hidden");
-    } else {
-      loadMessages();
-    }
-  </script>
+    </script>
 </body>
 </html>
 
