@@ -564,15 +564,28 @@ window.openQuizBuilder = async function() {
   box.classList.remove("hidden");
   container.innerHTML = `<p class="text-xs text-amber-300 text-center py-3">⏳ Загружаем твои вопросы...</p>`;
   box.scrollIntoView({ behavior: "smooth" });
+
   await loadMyQuiz();
-  container.innerHTML = myQuizData.map((item, idx) => `
+
+  const safeQuestions = Array.from({ length: 10 }, (_, idx) => {
+    const raw = (Array.isArray(myQuizData) && myQuizData[idx]) ? myQuizData[idx] : DEFAULT_QUESTIONS[idx];
+    const qText = raw.q || raw.question || DEFAULT_QUESTIONS[idx].q;
+    let opts = Array.isArray(raw.options) ? raw.options : DEFAULT_QUESTIONS[idx].options;
+    opts = [0, 1, 2, 3].map(o => (opts[o] !== undefined && opts[o] !== null) ? String(opts[o]) : DEFAULT_QUESTIONS[idx].options[o]);
+    const corr = Number.isInteger(Number(raw.correct)) ? Number(raw.correct) : (Number.isInteger(Number(raw.answer)) ? Number(raw.answer) : 0);
+    return { q: qText, options: opts, correct: corr };
+  });
+
+  myQuizData = safeQuestions;
+
+  container.innerHTML = safeQuestions.map((item, idx) => `
     <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800 space-y-2">
       <label class="text-xs font-bold text-amber-300">Вопрос ${idx + 1}</label>
       <textarea id="q_text_${idx}" rows="2" class="w-full rounded-lg bg-slate-950 border border-slate-700 p-2 text-xs text-white">${esc(item.q)}</textarea>
       <div class="space-y-1.5">
         ${item.options.map((opt, oIdx) => `
           <div class="flex items-center gap-2">
-            <input type="radio" name="q_corr_${idx}" value="${oIdx}" ${Number(item.correct) === oIdx ? "checked" : ""} class="accent-emerald-400 w-4 h-4 shrink-0"/>
+            <input type="radio" name="q_corr_${idx}" value="${oIdx}" ${item.correct === oIdx ? "checked" : ""} class="accent-emerald-400 w-4 h-4 shrink-0"/>
             <input type="text" id="q_opt_${idx}_${oIdx}" value="${esc(opt)}" class="w-full rounded-lg bg-slate-950 border border-slate-700 px-2.5 py-1.5 text-xs text-white"/>
           </div>
         `).join("")}
