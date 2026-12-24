@@ -1,1084 +1,798 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Тайный Санта</title>
-  <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <style>
-    :root { color-scheme: dark; }
-    body {
-      margin: 0;
-      background: radial-gradient(circle at 20% 0%, #1e1b4b 0%, #020617 55%, #000 100%);
-      color: #e2e8f0;
-      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-      min-height: 100vh;
-    }
-    .glass {
-      background: rgba(15, 23, 42, 0.72);
-      border: 1px solid rgba(148, 163, 184, 0.18);
-      backdrop-filter: blur(14px);
-    }
-    .golden-card {
-      background: linear-gradient(135deg, rgba(120, 53, 15, 0.85), rgba(69, 26, 3, 0.9));
-      border: 1px solid rgba(251, 191, 36, 0.55);
-      box-shadow: 0 0 24px rgba(251, 191, 36, 0.18);
-    }
-    .roulette-glow {
-      background: linear-gradient(90deg, #7c3aed, #db2777, #f59e0b);
-      box-shadow: 0 0 18px rgba(219, 39, 119, 0.45);
-    }
-    .msg-text { white-space: pre-wrap; word-break: break-word; }
-    .hidden { display: none !important; }
-    #solarCanvas { width: 100%; height: 100%; display: block; }
-  </style>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no"/>
+<title>Тайный Санта — Анонимные письма и тест о себе</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:radial-gradient(circle at top,#172038 0%,#090d16 65%,#05070c 100%);color:#f8fafc;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;min-height:100vh;overflow-x:hidden}
+.glass{background:rgba(18,25,43,.82);backdrop-filter:blur(14px);border:1px solid rgba(148,163,184,.18)}
+.golden-card{background:linear-gradient(145deg,rgba(120,75,10,.45),rgba(30,22,10,.88));border:1px solid rgba(251,191,36,.55);box-shadow:0 0 24px rgba(245,158,11,.18)}
+.roulette-glow{background:linear-gradient(90deg,#f59e0b,#ec4899,#8b5cf6,#f59e0b);background-size:250% 250%;animation:gradientShift 3.5s ease infinite,pulseGlow 2s infinite}
+@keyframes gradientShift{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
+@keyframes pulseGlow{0%,100%{box-shadow:0 0 12px rgba(236,72,153,.45)}50%{box-shadow:0 0 22px rgba(245,158,11,.85)}}
+.msg-text{white-space:pre-wrap;word-break:break-word;overflow-wrap:anywhere}
+.planet-label{position:absolute;transform:translate(-50%,-145%);background:rgba(9,13,22,.88);border:1px solid rgba(251,191,36,.5);color:#fef3c7;padding:2px 7px;border-radius:999px;font-size:10px;font-weight:700;white-space:nowrap;pointer-events:none;text-shadow:0 1px 2px #000}
+textarea{resize:vertical}
+</style>
 </head>
-<body class="px-3 py-4">
+<body class="pb-24">
+<header class="sticky top-0 z-30 glass border-b border-slate-800/80 px-4 py-3">
+<div class="max-w-md mx-auto flex items-center justify-between">
+<div class="flex items-center gap-2.5">
+<span class="text-2xl">🎅</span>
+<div>
+<h1 class="text-base font-extrabold tracking-tight text-white leading-tight">Тайный Санта</h1>
+<p class="text-[11px] text-amber-300/90">Анонимные письма и тест о себе</p>
+</div>
+</div>
+<button onclick="copyInviteLink()" class="px-3 py-1.5 rounded-xl bg-amber-500/20 border border-amber-400/40 text-amber-200 text-xs font-semibold active:scale-95 transition">🔗 Моя ссылка</button>
+</div>
+<div class="max-w-md mx-auto grid grid-cols-2 gap-2 mt-3 bg-slate-900/90 p-1 rounded-xl border border-slate-800">
+<button id="tabBtnMessages" onclick="switchTab('messages')" class="py-2 rounded-lg text-xs font-bold bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 shadow">💌 Письма</button>
+<button id="tabBtnQuiz" onclick="switchTab('quiz')" class="py-2 rounded-lg text-xs font-bold text-slate-300 hover:text-white">🪐 Тест о себе</button>
+</div>
+</header>
 
-  <div class="max-w-md mx-auto space-y-4">
+<main class="max-w-md mx-auto px-4 pt-4 space-y-4">
+<section id="sectionMessages" class="space-y-4">
+<div id="sendBox" class="hidden glass rounded-2xl p-4 border border-amber-400/35 space-y-3">
+<div class="flex items-center justify-between">
+<h2 class="text-sm font-bold text-amber-300">✍️ Написать тайное письмо</h2>
+<span id="recipientBadge" class="text-[11px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300">Получатель</span>
+</div>
+<textarea id="secretInput" rows="3" maxlength="800" placeholder="Напиши пожелание, признание или тайну..." class="w-full rounded-xl bg-slate-950/90 border border-slate-700/80 p-3 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-400"></textarea>
+<div class="grid grid-cols-2 gap-2 text-xs">
+<label class="flex items-center gap-2 p-2.5 rounded-xl bg-slate-900/90 border border-slate-800 cursor-pointer"><input type="checkbox" id="optFrozen" class="accent-cyan-400 w-4 h-4"/><span>❄️ Сгорающее (24ч)</span></label>
+<label class="flex items-center gap-2 p-2.5 rounded-xl bg-slate-900/90 border border-amber-500/30 cursor-pointer"><input type="checkbox" id="optGolden" class="accent-amber-400 w-4 h-4"/><span>🌟 Золотой (15 ⭐)</span></label>
+</div>
+<button id="sendMsgBtn" onclick="sendAnonymousMessage()" class="w-full py-3 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-extrabold text-sm shadow-lg active:scale-98 transition">🚀 Отправить анонимно</button>
+</div>
 
-    <!-- Шапка -->
-    <header class="glass rounded-2xl p-4 text-center space-y-1">
-      <h1 class="text-lg font-extrabold text-amber-300">🎄 Тайный Санта</h1>
-      <p class="text-[11px] text-slate-400">Анонимные письма и тест о тебе</p>
-    </header>
+<div class="glass rounded-2xl p-3.5 flex items-center justify-between gap-3">
+<div class="min-w-0">
+<p class="text-xs font-bold text-slate-200">Твоя личная ссылка для писем</p>
+<p id="myLinkPreview" class="text-[11px] text-slate-400 truncate mt-0.5">Загрузка...</p>
+</div>
+<button onclick="sharePersonalLink()" class="shrink-0 px-3.5 py-2 rounded-xl bg-emerald-500 text-slate-950 font-bold text-xs shadow active:scale-95">📤 Поделиться</button>
+</div>
 
-    <!-- Вкладки -->
-    <div class="glass rounded-2xl p-1.5 grid grid-cols-2 gap-1.5">
-      <button id="tabBtnMessages" onclick="switchTab('messages')"
-        class="py-2 rounded-lg text-xs font-bold bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 shadow">
-        ✉️ Письма
-      </button>
-      <button id="tabBtnQuiz" onclick="switchTab('quiz')"
-        class="py-2 rounded-lg text-xs font-bold text-slate-300 hover:text-white">
-        🪐 Тест о себе
-      </button>
-    </div>
+<div class="space-y-3">
+<div class="flex items-center justify-between">
+<h2 class="text-sm font-bold text-slate-200">📬 Входящие письма (<span id="msgCount">0</span>)</h2>
+<span class="text-[11px] text-slate-400">Онлайн</span>
+</div>
+<div id="messagesList" class="space-y-3"><div class="glass rounded-2xl p-6 text-center text-xs text-slate-400">Загрузка писем...</div></div>
+</div>
+</section>
 
-    <!-- ================= ПИСЬМА ================= -->
-    <section id="sectionMessages" class="space-y-4">
+<section id="sectionQuiz" class="hidden space-y-4">
+<div id="takeQuizBox" class="hidden glass rounded-2xl p-4 border border-purple-400/40 space-y-3">
+<div class="flex items-center justify-between">
+<h2 class="text-sm font-bold text-purple-300">🧠 Насколько хорошо ты знаешь друга?</h2>
+<span id="quizProgressBadge" class="text-xs font-bold text-amber-300">1 / 10</span>
+</div>
+<div id="takeQuizContent" class="space-y-3"></div>
+</div>
 
-      <!-- Ссылки -->
-      <div class="glass rounded-2xl p-4 space-y-2.5">
-        <div class="text-xs font-bold text-amber-300">Моя ссылка для анонимных писем</div>
-        <div class="flex gap-2">
-          <button onclick="copyInviteLink()"
-            class="flex-1 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200">
-            📋 Копировать
-          </button>
-          <button onclick="sharePersonalLink()"
-            class="flex-1 py-2 rounded-xl bg-gradient-to-r from-sky-500 to-blue-600 text-xs font-bold text-white">
-            📤 Поделиться
-          </button>
-        </div>
+<div class="glass rounded-2xl p-4 border border-amber-400/35 bg-gradient-to-br from-amber-500/10 via-slate-900/80 to-purple-500/10 space-y-3">
+<div>
+<h2 class="text-sm font-extrabold text-amber-300">🚀 Пригласи друзей пройти свой тест!</h2>
+<p class="text-xs text-slate-300 mt-1">Отправь ссылку друзьям — узнай, кто попадёт на твоё Солнце (10/10), а кто останется на дальней орбите.</p>
+</div>
+<div class="grid grid-cols-2 gap-2">
+<button onclick="shareQuizWithFriends()" class="py-2.5 px-3 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-extrabold text-xs shadow active:scale-95">📤 Отправить друзьям</button>
+<button onclick="copyQuizShareText()" class="py-2.5 px-3 rounded-xl bg-slate-800 border border-slate-700 text-slate-200 font-bold text-xs active:scale-95">📋 Скопировать пост</button>
+</div>
+</div>
+
+<div class="glass rounded-2xl p-3.5 space-y-3">
+<div class="flex flex-col gap-2.5">
+<div>
+<h2 class="text-base font-bold text-amber-300">🪐 Твоя солнечная система</h2>
+<p class="text-xs text-slate-300">Крути на 360° • Нажми на планету, чтобы открыть описание друга</p>
+</div>
+<button id="openQuizEditorBtn" onclick="openQuizBuilder()" class="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-extrabold text-xs text-center whitespace-normal leading-snug shadow-md active:scale-98">✏️ Создать / Редактировать тест (10 вопросов)</button>
+</div>
+<div id="solarWrapper" class="relative w-full h-80 rounded-2xl overflow-hidden bg-[#02040a] border border-slate-800">
+<div id="solarContainer" class="w-full h-full"></div>
+<div id="planetLabelsLayer" class="absolute inset-0 pointer-events-none overflow-hidden"></div>
+<div class="absolute bottom-2 left-2 right-2 flex justify-between items-center pointer-events-none text-[10px] text-slate-300 bg-slate-950/75 px-2.5 py-1 rounded-lg">
+<span>☀️ 10/10 — Солнце</span>
+<span>👆 Нажми на планету</span>
+</div>
+</div>
+<div id="planetResultsList" class="space-y-2 pt-1"></div>
+</div>
+
+<div id="quizBuilderSection" class="hidden glass rounded-2xl p-4 border border-amber-400/40 space-y-4">
+<div class="flex items-center justify-between">
+<h3 class="text-sm font-extrabold text-amber-300">🛠️ Конструктор теста (10 вопросов)</h3>
+<button onclick="closeQuizBuilder()" class="text-xs text-slate-400 hover:text-white px-2 py-1">✕ Закрыть</button>
+</div>
+<p class="text-[11px] text-slate-400">Отредактируй вопросы, варианты ответов и отметь точкой свой правильный ответ:</p>
+<div id="quizQuestionsContainer" class="space-y-4"></div>
+<button id="saveQuizBtn" onclick="saveMyQuiz()" class="w-full py-3 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-sm shadow-lg active:scale-98">💾 Сохранить мой тест</button>
+</div>
+</section>
+</main>
+
+<div id="paymentModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
+<div class="glass w-full max-w-md rounded-2xl p-5 border border-amber-400/40 space-y-4">
+<div class="flex items-start justify-between">
+<div>
+<h3 id="payModalTitle" class="text-base font-extrabold text-white">Открытие подсказки</h3>
+<p id="payModalDesc" class="text-xs text-slate-300 mt-1">После оплаты опция откроется сразу</p>
+</div>
+<button onclick="closePaymentModal()" class="text-slate-400 hover:text-white text-lg leading-none">✕</button>
+</div>
+<div class="space-y-2.5">
+<button id="payYookassaBtn" onclick="processPayment('yookassa')" class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-emerald-400 to-teal-500 text-slate-950 font-extrabold text-sm flex items-center justify-between shadow-lg active:scale-98">
+<span>💳 СБП / Карта РФ (ЮKassa)</span>
+<span id="payRubPrice" class="bg-slate-950/20 px-2.5 py-0.5 rounded-lg text-xs">19 ₽</span>
+</button>
+<button id="payStarsBtn" onclick="processPayment('stars')" class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-extrabold text-sm flex items-center justify-between shadow-lg active:scale-98">
+<span>⭐ Telegram Stars</span>
+<span id="payStarsPrice" class="bg-slate-950/20 px-2.5 py-0.5 rounded-lg text-xs">5 ⭐</span>
+</button>
+</div>
+<p id="payStatusText" class="hidden text-center text-xs text-amber-300 font-semibold"></p>
+</div>
+</div>
+
+<div id="planetInfoModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+<div class="glass w-full max-w-md rounded-2xl p-5 border border-amber-400/40 space-y-3">
+<div class="flex items-center justify-between">
+<h3 id="planetModalTitle" class="text-base font-extrabold text-amber-300">☀️ Солнце</h3>
+<button onclick="document.getElementById('planetInfoModal').classList.add('hidden')" class="text-slate-400 hover:text-white text-lg">✕</button>
+</div>
+<p id="planetModalSubtitle" class="text-xs font-semibold text-purple-300"></p>
+<p id="planetModalDesc" class="text-xs text-slate-300 leading-relaxed"></p>
+<div id="planetModalFriends" class="space-y-2 pt-2 border-t border-slate-800 max-h-60 overflow-y-auto"></div>
+</div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getFirestore, collection, doc, setDoc, getDoc, getDocs, addDoc, updateDoc, deleteDoc, query, where, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyAIC1aYmbC0zeY5-hGhYVLv7u-BVlpMsWM",
+  authDomain: "anonimi-a234d.firebaseapp.com",
+  projectId: "anonimi-a234d",
+  storageBucket: "anonimi-a234d.firebasestorage.app",
+  messagingSenderId: "84306555594",
+  appId: "1:84306555594:web:9cc3be764fb71af94bba33",
+  measurementId: "G-XMF4MLBRQ5"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const tg = window.Telegram?.WebApp;
+if (tg) { tg.ready(); tg.expand(); }
+
+const API_BASE = "https://gogoanonim-gogotoper.mia0.amvera.tech";
+const BOT_USERNAME = "SecretSantaAnonimBot";
+const tgUser = tg?.initDataUnsafe?.user || { id: "demo_user", first_name: "Гость", username: "" };
+const myId = String(tgUser.id);
+const myName = [tgUser.first_name, tgUser.last_name].filter(Boolean).join(" ") || tgUser.username || "Аноним";
+
+const DEFAULT_QUESTIONS = [
+  { q: "Какая моя любимая еда?", options: ["Пицца и роллы", "Домашний борщ", "Бургеры и картошка", "Сладкое и десерты"], correct: 0 },
+  { q: "Как я обычно провожу выходные?", options: ["Сплю до обеда", "Гуляю с друзьями", "Залипаю в сериалы/игры", "Занимаюсь спортом или делами"], correct: 1 },
+  { q: "Мой главный страх или слабость?", options: ["Опоздать на важную встречу", "Остаться без телефона и связи", "Темнота и высота", "Неопределённость в будущем"], correct: 1 },
+  { q: "Какой напиток я выберу чаще всего?", options: ["Кофе", "Чай", "Энергетик или газировка", "Обычная вода / сок"], correct: 0 },
+  { q: "Что меня быстрее всего бесит?", options: ["Когда врут в лицо", "Медленный интернет", "Когда перебивают", "Пустые обещания"], correct: 0 },
+  { q: "Куда бы я рванул(а) прямо сейчас?", options: ["На море и пляж", "В горы с палаткой", "В ночной мегаполис", "Остался(ась) бы дома под пледом"], correct: 0 },
+  { q: "Моя главная суперспособность?", options: ["Находить выход из любой ситуации", "Смешить людей в любой момент", "Чувствовать ложь за версту", "Спать в любых условиях"], correct: 0 },
+  { q: "Как я веду себя, когда злюсь?", options: ["Молчу и закрываюсь в себе", "Сразу высказываю всё прямо", "Быстро отхожу и шучу", "Ухожу гулять или слушать музыку"], correct: 0 },
+  { q: "Что для меня важнее всего в людях?", options: ["Честность и верность", "Чувство юмора", "Щедрость и доброта", "Ум и харизма"], correct: 0 },
+  { q: "О чём я чаще всего думаю перед сном?", options: ["О планах и деньгах", "О конкретном человеке", "Прокручиваю прошлые диалоги", "Мгновенно засыпаю без мыслей"], correct: 1 }
+];
+
+const PLANETS_META = [
+  { min: 10, key: "sun", name: "☀️ Солнце", status: "Родственная душа (10/10)", desc: "Знает тебя на все 100%! Самый близкий человек в твоей орбите.", radius: 0, size: 2.2, color: 0xffaa00 },
+  { min: 9, key: "mercury", name: "☿ Меркурий", status: "Лучший друг (9/10)", desc: "Почти идеальное попадание! Находится ближе всех к твоему Солнцу.", radius: 4.5, size: 0.45, color: 0x9ca3af },
+  { min: 8, key: "venus", name: "♀ Венера", status: "Очень близкий друг (8/10)", desc: "Отлично чувствует твой характер, привычки и настроение.", radius: 6.4, size: 0.65, color: 0xfbbf24 },
+  { min: 7, key: "earth", name: "🌍 Земля", status: "Надёжный друг (7/10)", desc: "Проверенный человек, с которым вы на одной волне.", radius: 8.5, size: 0.72, color: 0x3b82f6 },
+  { min: 5, key: "mars", name: "♂ Марс", status: "Хороший приятель (5–6/10)", desc: "Неплохо тебя знает, но часть твоих секретов ещё впереди.", radius: 10.8, size: 0.58, color: 0xef4444 },
+  { min: 3, key: "jupiter", name: "♃ Юпитер", status: "Знакомый из тусовки (3–4/10)", desc: "Знает базовые факты, но редко заглядывает глубоко в душу.", radius: 13.6, size: 1.15, color: 0xd97706 },
+  { min: 2, key: "saturn", name: "♄ Сатурн", status: "Дальний знакомый (2/10)", desc: "Вы пересекаетесь, но пока знаете друг друга поверхностно.", radius: 16.8, size: 0.95, color: 0xfde047, ring: true },
+  { min: 1, key: "uranus", name: "♅ Уран", status: "Случайный спутник (1/10)", desc: "Почти всё отвечал наугад — пора пообщаться поближе!", radius: 19.6, size: 0.78, color: 0x38bdf8 },
+  { min: 0, key: "neptune", name: "♆ Нептун", status: "Загадочный незнакомец (0/10)", desc: "Ни одного попадания! Либо ты мастер скрытности, либо вы едва знакомы.", radius: 22.2, size: 0.76, color: 0x2563eb }
+];
+
+let myQuizData = JSON.parse(JSON.stringify(DEFAULT_QUESTIONS));
+let realResults = [];
+let pendingPay = null;
+
+function getStartParam() {
+  const urlP = new URLSearchParams(window.location.search).get("tgWebAppStartParam") || new URLSearchParams(window.location.search).get("start");
+  return tg?.initDataUnsafe?.start_param || urlP || "";
+}
+
+function getPlanetForScore(score) {
+  return PLANETS_META.find(p => score >= p.min) || PLANETS_META[PLANETS_META.length - 1];
+}
+
+function esc(str) {
+  return String(str || "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+}
+
+window.switchTab = function(tab) {
+  const isMsg = tab === "messages";
+  document.getElementById("sectionMessages").classList.toggle("hidden", !isMsg);
+  document.getElementById("sectionQuiz").classList.toggle("hidden", isMsg);
+  document.getElementById("tabBtnMessages").className = isMsg ? "py-2 rounded-lg text-xs font-bold bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 shadow" : "py-2 rounded-lg text-xs font-bold text-slate-300 hover:text-white";
+  document.getElementById("tabBtnQuiz").className = !isMsg ? "py-2 rounded-lg text-xs font-bold bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 shadow" : "py-2 rounded-lg text-xs font-bold text-slate-300 hover:text-white";
+  if (!isMsg) {
+    if (!window._solarInit) initSolarSystem();
+    setTimeout(() => window.dispatchEvent(new Event("resize")), 60);
+  }
+};
+
+const myPersonalUrl = `https://t.me/${BOT_USERNAME}?start=u_${myId}`;
+const myQuizUrl = `https://t.me/${BOT_USERNAME}?start=q_${myId}`;
+document.getElementById("myLinkPreview").textContent = myPersonalUrl;
+
+window.copyInviteLink = () => { navigator.clipboard?.writeText(myPersonalUrl); tg?.showAlert?.("Ссылка скопирована! Отправь её друзьям."); };
+window.sharePersonalLink = () => {
+  const text = `🎅 Напиши мне анонимное письмо в Тайном Санте! Никто не узнает, кто отправил:\n${myPersonalUrl}`;
+  window.open(`https://t.me/share/url?url=${encodeURIComponent(myPersonalUrl)}&text=${encodeURIComponent(text)}`, "_blank");
+};
+window.shareQuizWithFriends = () => {
+  const text = `🪐 Насколько хорошо ты меня знаешь? Пройди мой тест из 10 вопросов и посмотри, на какую планету моей Солнечной системы ты попадёшь!\n👉 Пройти тест: ${myQuizUrl}\n\n💌 А ещё можешь написать мне тайное письмо: ${myPersonalUrl}`;
+  window.open(`https://t.me/share/url?url=${encodeURIComponent(myQuizUrl)}&text=${encodeURIComponent(text)}`, "_blank");
+};
+window.copyQuizShareText = () => {
+  const text = `🪐 Насколько хорошо ты меня знаешь? Пройди мой тест из 10 вопросов:\n${myQuizUrl}\n💌 Написать мне анонимное письмо:\n${myPersonalUrl}`;
+  navigator.clipboard?.writeText(text);
+  tg?.showAlert?.("Пост со ссылками на тест и письма скопирован!");
+};
+
+const startParam = getStartParam();
+let targetRecipientId = "";
+if (startParam.startsWith("u_")) {
+  targetRecipientId = startParam.slice(2);
+  if (targetRecipientId && targetRecipientId !== myId) {
+    document.getElementById("sendBox").classList.remove("hidden");
+    document.getElementById("recipientBadge").textContent = `ID: ${targetRecipientId}`;
+  }
+}
+
+window.sendAnonymousMessage = async function() {
+  const txt = document.getElementById("secretInput").value.trim();
+  if (!txt) return tg?.showAlert?.("Напиши текст письма!");
+  const isFrozen = document.getElementById("optFrozen").checked;
+  const isGolden = document.getElementById("optGolden").checked;
+  const btn = document.getElementById("sendMsgBtn");
+  btn.disabled = true; btn.textContent = "⏳ Отправка...";
+  try {
+    const docRef = await addDoc(collection(db, "messages"), {
+      recipientId: targetRecipientId,
+      senderId: myId,
+      senderName: myName,
+      senderUsername: tgUser.username || "",
+      senderDevice: navigator.platform || "Телефон",
+      text: txt,
+      isFrozen,
+      isGolden: false,
+      createdAt: serverTimestamp(),
+      createdAtMs: Date.now(),
+      expiresAt: isFrozen ? Date.now() + 86400000 : null
+    });
+    fetch(`${API_BASE}/notify-new-message`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ messageId: docRef.id, recipientId: targetRecipientId, isGolden: false, isFrozen })
+    }).catch(() => {});
+    document.getElementById("secretInput").value = "";
+    if (isGolden) {
+      openPaymentModal("golden_envelope_15", docRef.id, "🌟 Золотой конверт", "39 ₽", "15 ⭐");
+    } else {
+      tg?.showAlert?.("💌 Тайное письмо отправлено!");
+    }
+  } catch (e) {
+    tg?.showAlert?.("Ошибка отправки: " + e.message);
+  } finally {
+    btn.disabled = false; btn.textContent = "🚀 Отправить анонимно";
+  }
+};
+
+window.toggleHintMenu = (id) => document.getElementById(`menu_${id}`)?.classList.toggle("hidden");
+
+function renderMessages(docs) {
+  const list = document.getElementById("messagesList");
+  document.getElementById("msgCount").textContent = docs.length;
+  if (!docs.length) {
+    list.innerHTML = `<div class="glass rounded-2xl p-6 text-center text-xs text-slate-400">Пока нет писем. Поделись своей ссылкой с друзьями!</div>`;
+    return;
+  }
+  list.innerHTML = docs.map(m => {
+    const frozen = m.isFrozen && !m.unfrozen;
+    const dt = m.createdAtMs ? new Date(m.createdAtMs).toLocaleString("ru-RU", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "Недавно";
+    const sName = m.senderName || "Аноним";
+    const sUser = m.senderUsername ? ` (@${m.senderUsername})` : "";
+    let hintsHtml = "";
+    if (m.unlockedFull) {
+      hintsHtml += `<div class="p-2.5 rounded-xl bg-emerald-500/15 border border-emerald-400/40 text-xs text-emerald-200">🕵️ Отправитель: <b>${esc(sName + sUser)}</b> • Устройство: ${esc(m.senderDevice || "Смартфон")} • Время: ${dt}</div>`;
+    } else {
+      if (m.unlockedTime) hintsHtml += `<div class="p-2 rounded-xl bg-amber-500/15 border border-amber-400/30 text-xs text-amber-200">🕒 Отправлено: <b>${dt}</b>${m.unlockedMeta ? ` • Устройство: <b>${esc(m.senderDevice || "Смартфон")}</b>` : ""}</div>`;
+      if (m.unlockedLetters) hintsHtml += `<div class="p-2 rounded-xl bg-purple-500/15 border border-purple-400/30 text-xs text-purple-200">🔤 Первые буквы имени: <b>${esc(sName.slice(0, 2).toUpperCase())}...</b></div>`;
+      if (m.rouletteUsed) hintsHtml += `<div class="p-2 rounded-xl bg-pink-500/15 border border-pink-400/30 text-xs text-pink-200">🎰 Приз рулетки: Первая буква — <b>${esc(sName.slice(0, 1).toUpperCase())}</b>, время — <b>${dt}</b></div>`;
+    }
+
+    return `<div class="${m.isGolden ? "golden-card" : "glass"} rounded-2xl p-4 space-y-3">
+      <div class="flex items-center justify-between text-[11px]">
+        <span class="font-bold ${m.isGolden ? "text-amber-300" : "text-slate-300"}">${m.isGolden ? "🌟 Золотое письмо" : "💌 Тайное письмо"}</span>
+        <span class="text-slate-400">${frozen ? "❄️ Заморожено (сгорит)" : dt}</span>
       </div>
-
-      <!-- Отправка письма -->
-      <div class="glass rounded-2xl p-4 space-y-2.5">
-        <div class="text-xs font-bold text-amber-300">Отправить анонимное письмо</div>
-        <textarea id="secretInput" rows="3" placeholder="Напиши своё тайное послание..."
-          class="w-full rounded-xl bg-slate-950 border border-slate-700 p-3 text-sm text-white resize-none"></textarea>
-        <label class="flex items-center gap-2 text-xs text-slate-300">
-          <input type="checkbox" id="optFrozen" class="accent-cyan-400 w-4 h-4" />
-          ❄️ Заморозить на 24 часа (сгорит, если не разморозить)
-        </label>
-        <label class="flex items-center gap-2 text-xs text-slate-300">
-          <input type="checkbox" id="optGolden" class="accent-amber-400 w-4 h-4" />
-          ✨ Золотой конверт (39 ₽ / 15 ⭐)
-        </label>
-        <button id="sendMsgBtn" onclick="sendAnonymousMessage()"
-          class="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 font-extrabold text-sm shadow">
-          Отправить анонимно
+      ${frozen ? `<div class="p-3 rounded-xl bg-cyan-950/60 border border-cyan-400/35 text-center space-y-2">
+        <p class="text-xs text-cyan-200 font-semibold">❄️ Письмо покрыто льдом и скоро исчезнет!</p>
+        <button onclick="openPaymentModal('unfreeze_10','${m.id}','❄️ Разморозка письма','29 ₽','10 ⭐')" class="w-full py-2 rounded-xl bg-cyan-400 text-slate-950 font-extrabold text-xs">🔥 Разморозить сейчас (29 ₽ / 10 ⭐)</button>
+      </div>` : `<p class="msg-text text-sm text-white leading-relaxed">${esc(m.text)}</p>`}
+      ${hintsHtml}
+      <button onclick="toggleHintMenu('${m.id}')" class="w-full py-2 rounded-xl bg-slate-900/90 border border-slate-700/80 text-xs font-bold text-amber-300 hover:bg-slate-800">🔍 Узнать кто отправил / Действия ▾</button>
+      <div id="menu_${m.id}" class="hidden space-y-2 pt-1">
+        <button onclick="openPaymentModal('roulette_spin','${m.id}','🎰 Рулетка удачи','39 ₽','15 ⭐')" class="roulette-glow w-full py-2.5 px-3 rounded-xl text-white font-extrabold text-xs flex items-center justify-between">
+          <span>🎰 РУЛЕТКА УДАЧИ (Шанс на имя!)</span><span>39 ₽ / 15 ⭐</span>
         </button>
+        <button onclick="openPaymentModal('time_5','${m.id}','🕒 Точное время отправки','19 ₽','5 ⭐')" class="w-full py-2 px-3 rounded-xl bg-slate-900 border border-slate-700 text-xs text-slate-200 flex justify-between"><span>🕒 Точное время</span><span>19 ₽ / 5 ⭐</span></button>
+        <button onclick="openPaymentModal('time_meta_10','${m.id}','📱 Время + устройство','29 ₽','10 ⭐')" class="w-full py-2 px-3 rounded-xl bg-slate-900 border border-slate-700 text-xs text-slate-200 flex justify-between"><span>📱 Время + устройство</span><span>29 ₽ / 10 ⭐</span></button>
+        <button onclick="openPaymentModal('letter_25','${m.id}','🔤 Первые 2 буквы имени','59 ₽','25 ⭐')" class="w-full py-2 px-3 rounded-xl bg-slate-900 border border-slate-700 text-xs text-slate-200 flex justify-between"><span>🔤 Первые 2 буквы имени</span><span>59 ₽ / 25 ⭐</span></button>
+        <button onclick="openPaymentModal('full_100','${m.id}','🕵️ Полное раскрытие','199 ₽','100 ⭐')" class="w-full py-2 px-3 rounded-xl bg-amber-500/20 border border-amber-400/40 text-xs text-amber-200 font-bold flex justify-between"><span>🕵️ Раскрыть полностью</span><span>199 ₽ / 100 ⭐</span></button>
       </div>
+    </div>`;
+  }).join("");
+}
 
-      <!-- Входящие -->
-      <div class="space-y-2.5">
-        <div class="flex items-center justify-between px-1">
-          <span class="text-xs font-bold text-slate-300">Входящие письма</span>
-          <span id="msgCount" class="text-[11px] text-amber-300 font-bold">0</span>
-        </div>
-        <div id="messagesList" class="space-y-2.5"></div>
-      </div>
-    </section>
+onSnapshot(query(collection(db, "messages"), where("recipientId", "==", myId)), snap => {
+  const arr = [];
+  snap.forEach(d => arr.push({ id: d.id, ...d.data() }));
+  arr.sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+  renderMessages(arr);
+});
 
-    <!-- ================= ТЕСТ ================= -->
-    <section id="sectionQuiz" class="hidden space-y-4">
+async function applyInstantUnlockClient(tariff, targetId) {
+  if (!targetId) return;
+  if (tariff === "quiz_retry_50") {
+    const [qid, fid] = targetId.split("_");
+    if (qid && fid) await deleteDoc(doc(db, "quizzes", qid, "results", fid)).catch(() => {});
+    return;
+  }
+  const ref = doc(db, "messages", targetId);
+  const upd = { updatedAtMs: Date.now() };
+  if (tariff === "unfreeze_10") { upd.isFrozen = false; upd.unfrozen = true; }
+  else if (tariff === "time_5") { upd.unlockedTime = true; }
+  else if (tariff === "time_meta_10") { upd.unlockedTime = true; upd.unlockedMeta = true; }
+  else if (tariff === "letter_25") { upd.unlockedLetters = true; }
+  else if (tariff === "full_100") { upd.unlockedFull = true; upd.unlockedTime = true; upd.unlockedMeta = true; upd.unlockedLetters = true; }
+  else if (tariff === "roulette_spin") { upd.rouletteUsed = true; }
+  else if (tariff === "golden_envelope_15") { upd.isGolden = true; }
+  await updateDoc(ref, upd).catch(async () => { await setDoc(ref, upd, { merge: true }); });
+}
 
-      <div class="glass rounded-2xl p-4 space-y-2.5">
-        <div class="text-xs font-bold text-amber-300">Насколько хорошо ты меня знаешь?</div>
-        <p class="text-[11px] text-slate-400">
-          Пройди мой тест из 10 вопросов и узнай, на какую планету моей Солнечной системы ты попадёшь.
-        </p>
-        <div class="flex gap-2">
-          <button onclick="shareQuizWithFriends()"
-            class="flex-1 py-2 rounded-xl bg-gradient-to-r from-violet-500 to-fuchsia-600 text-xs font-bold text-white">
-            📤 Поделиться тестом
-          </button>
-          <button onclick="copyQuizShareText()"
-            class="flex-1 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200">
-            📋 Копировать текст
-          </button>
-        </div>
-        <button onclick="openQuizBuilder()"
-          class="w-full py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-amber-300">
-          ✏️ Редактировать мои вопросы
-        </button>
-      </div>
+window.openPaymentModal = function(tariff, targetId, title, rub, stars) {
+  pendingPay = { tariff, targetId };
+  document.getElementById("payModalTitle").textContent = title;
+  document.getElementById("payRubPrice").textContent = rub;
+  document.getElementById("payStarsPrice").textContent = stars;
+  document.getElementById("payStatusText").classList.add("hidden");
+  document.getElementById("paymentModal").classList.remove("hidden");
+};
+window.closePaymentModal = () => document.getElementById("paymentModal").classList.add("hidden");
 
-      <!-- Конструктор -->
-      <div id="quizBuilderSection" class="hidden glass rounded-2xl p-4 space-y-3">
-        <div class="flex items-center justify-between">
-          <span class="text-xs font-bold text-amber-300">Конструктор теста</span>
-          <button onclick="closeQuizBuilder()" class="text-xs text-slate-400 hover:text-white">✕</button>
-        </div>
-        <div id="quizQuestionsEditor" class="space-y-3"></div>
-        <button onclick="saveMyQuiz()"
-          class="w-full py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-green-600 text-slate-950 font-extrabold text-sm">
-          💾 Сохранить тест
-        </button>
-      </div>
-
-      <!-- Прохождение чужого теста -->
-      <div id="friendQuizSection" class="hidden glass rounded-2xl p-4 space-y-3">
-        <div class="text-xs font-bold text-amber-300">Тест друга</div>
-        <div id="friendQuizBody" class="space-y-3"></div>
-      </div>
-
-      <!-- Результат -->
-      <div id="quizResultSection" class="hidden glass rounded-2xl p-4 space-y-2 text-center">
-        <div id="quizResultPlanet" class="text-2xl font-extrabold text-amber-300"></div>
-        <div id="quizResultRole" class="text-xs text-slate-300"></div>
-        <div id="quizResultDesc" class="text-[11px] text-slate-400 leading-relaxed"></div>
-      </div>
-
-      <!-- Солнечная система -->
-      <div class="glass rounded-2xl p-2 overflow-hidden">
-        <div id="solarWrap" class="relative w-full" style="height: 320px;">
-          <canvas id="solarCanvas"></canvas>
-        </div>
-      </div>
-    </section>
-  </div>
-
-  <!-- ================= МОДАЛКА ОПЛАТЫ ================= -->
-  <div id="paymentModal"
-    class="hidden fixed inset-0 z-50 items-center justify-center bg-black/70 p-4">
-    <div class="glass rounded-2xl p-4 w-full max-w-sm space-y-3">
-      <div class="flex items-center justify-between">
-        <span id="payModalTitle" class="text-sm font-extrabold text-amber-300"></span>
-        <button onclick="closePaymentModal()" class="text-slate-400 hover:text-white text-lg leading-none">✕</button>
-      </div>
-      <button onclick="payWithYookassa()"
-        class="w-full py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 text-slate-950 font-extrabold text-sm">
-        💳 Оплатить картой / СБП — <span id="payRubPrice"></span>
-      </button>
-      <button onclick="payWithStars()"
-        class="w-full py-2.5 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-600 text-white font-extrabold text-sm">
-        ⭐ Оплатить Telegram Stars — <span id="payStarsPrice"></span>
-      </button>
-      <p class="text-[10px] text-slate-400 text-center">Оплата безопасна и проходит через официальные шлюзы.</p>
-    </div>
-  </div>
-
-  <!-- ================= СКРИПТ ================= -->
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import {
-      getFirestore, collection, doc, setDoc, getDoc, getDocs, addDoc, updateDoc,
-      query, where, orderBy, onSnapshot, serverTimestamp, deleteField
-    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-
-    // --- FIREBASE КОНФИГУРАЦИЯ ---
-    const firebaseConfig = {
-      apiKey: "AIzaSyAIC1aYmbC0zeY5-hGhYVLv7u-BVlpMsWM",
-      authDomain: "anonimi-a234d.firebaseapp.com",
-      projectId: "anonimi-a234d",
-      storageBucket: "anonimi-a234d.firebasestorage.app",
-      messagingSenderId: "84306555594",
-      appId: "1:84306555594:web:9cc3be764fb71af94bba33",
-      measurementId: "G-XMF4MLBRQ5"
-    };
-    const app = initializeApp(firebaseConfig);
-    const db = getFirestore(app);
-
-    // --- КОНСТАНТЫ ПРИЛОЖЕНИЯ ---
-    const BACKEND_URL = "https://gogoanonim-gogotoper.mia0.amvera.tech";
-    const BOT_USERNAME = "gogoanonim_bot";
-    const tg = window.Telegram?.WebApp;
-    if (tg) {
-      tg.ready();
-      tg.expand();
-    }
-
-    // --- TELEGRAM: ОПРЕДЕЛЕНИЕ ПОЛЬЗОВАТЕЛЯ ---
-    const tgUser = tg?.initDataUnsafe?.user;
-    const fallbackUid = localStorage.getItem("santa_uid")
-      || ("guest_" + Math.random().toString(36).slice(2, 10));
-    localStorage.setItem("santa_uid", fallbackUid);
-    const currentUser = {
-      id: String(tgUser?.id || fallbackUid),
-      firstName: tgUser?.first_name || "Аноним",
-      lastName: tgUser?.last_name || "",
-      username: tgUser?.username || ""
-    };
-
-    // --- РАЗБОР start_param ИЗ ССЫЛКИ ---
-    const urlParams = new URLSearchParams(window.location.search);
-    const startParam = tg?.initDataUnsafe?.start_param
-      || urlParams.get("tgWebAppStartParam")
-      || urlParams.get("start")
-      || "";
-    let targetRecipientId = "";
-    let targetQuizOwnerId = "";
-    if (startParam.startsWith("quiz_")) {
-      targetQuizOwnerId = startParam.replace("quiz_", "").trim();
-    } else if (startParam && !startParam.startsWith("ad")) {
-      targetRecipientId = startParam.trim();
-    }
-
-    // --- ТАРИФЫ ОПЛАТЫ ---
-    const TARIFF_INFO = {
-      time_5: { title: "Точное время отправки", rub: "19 ₽", stars: "5 ⭐" },
-      time_meta_10: { title: "Время и устройство отправителя", rub: "29 ₽", stars: "10 ⭐" },
-      unfreeze_10: { title: "Разморозка сгорающего письма", rub: "29 ₽", stars: "10 ⭐" },
-      roulette_spin: { title: "Рулетка удачи (случайная подсказка)", rub: "39 ₽", stars: "15 ⭐" },
-      golden_envelope_15: { title: "Золотой конверт", rub: "39 ₽", stars: "15 ⭐" },
-      letter_25: { title: "Первые буквы имени отправителя", rub: "59 ₽", stars: "25 ⭐" },
-      quiz_retry_50: { title: "Вторая попытка в тесте о себе", rub: "99 ₽", stars: "50 ⭐" },
-      full_100: { title: "Полное раскрытие отправителя", rub: "199 ₽", stars: "100 ⭐" },
-      shield_100: { title: "Абсолютный щит от деанона", rub: "199 ₽", stars: "100 ⭐" }
-    };
-
-    // --- ВОПРОСЫ ПО УМОЛЧАНИЮ ---
-    const DEFAULT_QUESTIONS = [
-      {
-        q: "Какая еда мгновенно поднимет мне настроение?",
-        options: ["Сочная пицца или роллы", "Домашняя жареная картошка", "Сладкий десерт с кофе", "Шаурма или бургер ночью"],
-        correct: 0
-      },
-      {
-        q: "Как я чаще всего провожу идеальный выходной?",
-        options: ["Сплю до обеда и смотрю сериалы", "Гуляю с друзьями до поздней ночи", "Занимаюсь спортом или хобби", "Уезжаю за город или в новое место"],
-        correct: 0
-      },
-      {
-        q: "Что меня способно вывести из себя быстрее всего?",
-        options: ["Ложь и лицемерие", "Опоздания и необязательность", "Глупые непрошеные советы", "Медленный интернет и лаги"],
-        correct: 0
-      },
-      {
-        q: "Какой напиток я выберу в первую очередь?",
-        options: ["Ароматный кофе", "Холодный лимонад или энергетик", "Чай с лимоном или ягодами", "Обычную чистую воду"],
-        correct: 0
-      },
-      {
-        q: "Как я веду себя, когда мне грустно или тяжело?",
-        options: ["Закрываюсь в себе и молчу", "Включаю музыку в наушниках", "Делюсь с самым близким человеком", "Переключаюсь на работу или дела"],
-        correct: 1
-      },
-      {
-        q: "Какое время суток для меня самое продуктивное?",
-        options: ["Раннее утро", "День после обеда", "Поздний вечер", "Глубокая ночь"],
-        correct: 3
-      },
-      {
-        q: "Что я ценю в людях больше всего?",
-        options: ["Честность и верность", "Чувство юмора и лёгкость", "Ум и целеустремлённость", "Доброту и поддержку"],
-        correct: 0
-      },
-      {
-        q: "Какой жанр фильмов или видео мне заходит лучше?",
-        options: ["Комедии и лёгкие шоу", "Триллеры и детективы", "Фантастика и экшен", "Драмы со смыслом"],
-        correct: 1
-      },
-      {
-        q: "Если бы я выиграл крупную сумму денег, что сделал бы первым?",
-        options: ["Улетел бы в путешествие мечты", "Купил бы крутую тачку или технику", "Вложил бы в свой бизнес", "Порадовал бы родных и близких"],
-        correct: 0
-      },
-      {
-        q: "Какая моя главная черта характера?",
-        options: ["Упрямство и настойчивость", "Доброта и отзывчивость", "Спонтанность и авантюризм", "Спокойствие и рассудительность"],
-        correct: 0
-      }
-    ];
-
-    // --- ПЛАНЕТЫ И ХАРАКТЕРИСТИКИ ПО БАЛЛАМ ---
-    const PLANET_TIERS = [
-      {
-        minScore: 10, maxScore: 10, key: "sun", name: "Солнце", radius: 2.1, orbit: 0, speed: 0.002,
-        role: "Родственная душа • 100% совпадение",
-        desc: "Вы знаете друг друга на максимальном уровне! Это человек, которому можно доверить любую тайну."
-      },
-      {
-        minScore: 9, maxScore: 9, key: "mercury", name: "Меркурий", radius: 0.55, orbit: 4.2, speed: 0.016,
-        role: "Лучший друг • Почти идеал",
-        desc: "Орбита самых близких! Понимает с полуслова и знает даже мелкие привычки."
-      },
-      {
-        minScore: 8, maxScore: 8, key: "venus", name: "Венера", radius: 0.78, orbit: 6.2, speed: 0.012,
-        role: "Близкий друг • Тёплая связь",
-        desc: "Очень хорошо чувствует твой характер, вкусы и настроение."
-      },
-      {
-        minScore: 7, maxScore: 7, key: "earth", name: "Земля", radius: 0.85, orbit: 8.4, speed: 0.010,
-        role: "Надёжный друг • Своя волна",
-        desc: "Комфортный проверенный человек, с которым всегда есть о чём поговорить."
-      },
-      {
-        minScore: 6, maxScore: 6, key: "mars", name: "Марс", radius: 0.68, orbit: 10.6, speed: 0.0085,
-        role: "Хороший приятель • Есть контакт",
-        desc: "Знает основные факты о тебе, но в глубине души ещё есть что изучать."
-      },
-      {
-        minScore: 4, maxScore: 5, key: "jupiter", name: "Юпитер", radius: 1.35, orbit: 13.5, speed: 0.006,
-        role: "Знакомый из компании",
-        desc: "Видитесь или общаетесь периодически, угадывает половину ответов."
-      },
-      {
-        minScore: 2, maxScore: 3, key: "saturn", name: "Сатурн", radius: 1.15, orbit: 16.8, speed: 0.0045,
-        role: "Дальний знакомый",
-        desc: "Знает тебя поверхностно — пора пообщаться поближе!"
-      },
-      {
-        minScore: 1, maxScore: 1, key: "uranus", name: "Уран", radius: 0.92, orbit: 19.8, speed: 0.0035,
-        role: "Случайный гость",
-        desc: "Почти всё угадывал наугад, но проявил интерес и прошёл тест."
-      },
-      {
-        minScore: 0, maxScore: 0, key: "neptune", name: "Нептун", radius: 0.9, orbit: 22.5, speed: 0.0028,
-        role: "Тайный наблюдатель",
-        desc: "Холодная дальняя орбита — совсем не знает твоих секретов!"
-      }
-    ];
-
-    function getTierByScore(score) {
-      const s = Math.max(0, Math.min(10, Number(score) || 0));
-      return PLANET_TIERS.find(t => s >= t.minScore && s <= t.maxScore)
-        || PLANET_TIERS[PLANET_TIERS.length - 1];
-    }
-
-    // --- УТИЛИТЫ ---
-    function escapeHtml(str) {
-      return String(str || "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
-    }
-
-    function showToast(text) {
-      if (tg?.showAlert) {
-        tg.showAlert(text);
-      } else {
-        alert(text);
-      }
-    }
-
-    function getPersonalLink() {
-      return `https://t.me/${BOT_USERNAME}?start=${currentUser.id}`;
-    }
-
-    function getQuizLink() {
-      return `https://t.me/${BOT_USERNAME}?start=quiz_${currentUser.id}`;
-    }
-
-    // --- ПЕРЕКЛЮЧЕНИЕ ВКЛАДОК ---
-    window.switchTab = function(tab) {
-      const secMsg = document.getElementById("sectionMessages");
-      const secQuiz = document.getElementById("sectionQuiz");
-      const btnMsg = document.getElementById("tabBtnMessages");
-      const btnQuiz = document.getElementById("tabBtnQuiz");
-      if (tab === "messages") {
-        secMsg.classList.remove("hidden");
-        secQuiz.classList.add("hidden");
-        btnMsg.className = "py-2 rounded-lg text-xs font-bold bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 shadow";
-        btnQuiz.className = "py-2 rounded-lg text-xs font-bold text-slate-300 hover:text-white";
-      } else {
-        secMsg.classList.add("hidden");
-        secQuiz.classList.remove("hidden");
-        btnQuiz.className = "py-2 rounded-lg text-xs font-bold bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 shadow";
-        btnMsg.className = "py-2 rounded-lg text-xs font-bold text-slate-300 hover:text-white";
-        setTimeout(() => resizeSolarSystem(), 60);
-      }
-    };
-
-    // --- ССЫЛКИ И ШЕРИНГ ---
-    window.copyInviteLink = function() {
-      navigator.clipboard?.writeText(getPersonalLink());
-      showToast("Ссылка для анонимных писем скопирована!");
-    };
-
-    window.sharePersonalLink = function() {
-      const link = getPersonalLink();
-      const text = "Напиши мне анонимное письмо в Тайном Санте! Никто не узнает, кто отправил 👀";
-      if (tg?.openTelegramLink) {
-        tg.openTelegramLink(
-          `https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent(text)}`
-        );
-      } else {
-        navigator.clipboard?.writeText(`${text}\n${link}`);
-        showToast("Текст со ссылкой скопирован!");
-      }
-    };
-
-    window.shareQuizWithFriends = function() {
-      const qLink = getQuizLink();
-      const mLink = getPersonalLink();
-      const text = `🪐 Насколько хорошо ты меня знаешь? Пройди мой тест из 10 вопросов и посмотри, на какую планету моей Солнечной системы ты попадёшь!\n👉 Пройти тест: ${qLink}\n\nТакже напиши мне анонимное сообщение: ${mLink}`;
-      if (tg?.openTelegramLink) {
-        tg.openTelegramLink(
-          `https://t.me/share/url?url=${encodeURIComponent(qLink)}&text=${encodeURIComponent(text)}`
-        );
-      } else {
-        navigator.clipboard?.writeText(text);
-        showToast("Пост со ссылками скопирован!");
-      }
-    };
-
-    window.copyQuizShareText = function() {
-      const qLink = getQuizLink();
-      const mLink = getPersonalLink();
-      const text = `🪐 Насколько хорошо ты меня знаешь? Пройди мой тест из 10 вопросов и посмотри, на какую планету моей Солнечной системы ты попадёшь!\n👉 Пройти тест: ${qLink}\n\nТакже напиши мне анонимное сообщение: ${mLink}`;
-      navigator.clipboard?.writeText(text);
-      showToast("Текст для друзей скопирован в буфер обмена!");
-    };
-
-    // --- МГНОВЕННОЕ ПРИМЕНЕНИЕ ПОКУПКИ ---
-    async function applyImmediateUnlock(tariff, targetId) {
-      if (!targetId) return;
-      if (tariff === "quiz_retry_50") {
-        if (targetId.includes("_")) {
-          const [qid, fid] = targetId.split("_");
-          try {
-            await setDoc(doc(db, "quizzes", qid, "results", fid), { deleted: true }, { merge: true });
-          } catch (e) {}
-        }
-        showToast("Вторая попытка открыта! Можешь пройти тест заново.");
-        if (targetQuizOwnerId) loadFriendQuiz(targetQuizOwnerId, true);
-        return;
-      }
-
-      const msgRef = doc(db, "messages", targetId);
-      const updates = { updatedAt: serverTimestamp() };
-
-      if (tariff === "unfreeze_10") {
-        updates.isFrozen = false;
-        updates.unfrozen = true;
-        updates.expiresAt = deleteField();
-      } else if (tariff === "time_5") {
-        updates.unlockedTime = true;
-      } else if (tariff === "time_meta_10") {
-        updates.unlockedTime = true;
-        updates.unlockedMeta = true;
-      } else if (tariff === "letter_25") {
-        updates.unlockedLetters = true;
-      } else if (tariff === "full_100") {
-        updates.unlockedFull = true;
-        updates.unlockedTime = true;
-        updates.unlockedMeta = true;
-        updates.unlockedLetters = true;
-      } else if (tariff === "roulette_spin") {
-        const prizes = ["unlockedTime", "unlockedMeta", "unlockedLetters"];
-        const win = prizes[Math.floor(Math.random() * prizes.length)];
-        updates.rouletteUsed = true;
-        updates[win] = true;
-      } else if (tariff === "golden_envelope_15") {
-        updates.isGolden = true;
-      } else if (tariff === "shield_100") {
-        updates.hasShield = true;
-      }
-
-      await updateDoc(msgRef, updates);
-    }
-
-    // --- МОДАЛЬНОЕ ОКНО ВЫБОРА ОПЛАТЫ ---
-    let pendingPayment = null;
-
-    window.openPaymentModal = function(tariff, targetId) {
-      const info = TARIFF_INFO[tariff];
-      if (!info) return;
-      pendingPayment = { tariff, targetId };
-      document.getElementById("payModalTitle").textContent = info.title;
-      document.getElementById("payRubPrice").textContent = info.rub;
-      document.getElementById("payStarsPrice").textContent = info.stars;
-      const modal = document.getElementById("paymentModal");
-      modal.classList.remove("hidden");
-      modal.classList.add("flex");
-    };
-
-    window.closePaymentModal = function() {
-      const modal = document.getElementById("paymentModal");
-      modal.classList.add("hidden");
-      modal.classList.remove("flex");
-    };
-
-    // --- ОПЛАТА ЧЕРЕЗ TELEGRAM STARS ---
-    window.payWithStars = async function() {
-      if (!pendingPayment) return;
-      const { tariff, targetId } = pendingPayment;
-      closePaymentModal();
-      try {
-        const resp = await fetch(`${BACKEND_URL}/create-stars-invoice`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ tariff, targetId, userId: currentUser.id })
-        });
-        const data = await resp.json();
-        if (!resp.ok || !data.invoiceLink) {
-          throw new Error(data.detail || "Не удалось создать счёт Stars");
-        }
-        if (tg?.openInvoice) {
-          tg.openInvoice(data.invoiceLink, async (status) => {
-            if (status === "paid") {
-              await applyImmediateUnlock(tariff, targetId);
-              showToast("Оплата прошла! Доступ открыт.");
-            }
-          });
+window.processPayment = async function(method) {
+  if (!pendingPay) return;
+  const statusEl = document.getElementById("payStatusText");
+  statusEl.classList.remove("hidden");
+  statusEl.textContent = "⏳ Создаём счёт на оплату...";
+  try {
+    if (method === "stars") {
+      const res = await fetch(`${API_BASE}/create-stars-invoice`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ tariff: pendingPay.tariff, targetId: pendingPay.targetId, userId: myId })
+      });
+      const data = await res.json();
+      if (!data.invoiceLink) throw new Error(data.detail || "Не удалось создать счёт Stars");
+      statusEl.textContent = "Ожидаем подтверждение оплаты Stars...";
+      tg.openInvoice(data.invoiceLink, async (status) => {
+        if (status === "paid") {
+          await applyInstantUnlockClient(pendingPay.tariff, pendingPay.targetId);
+          closePaymentModal();
+          tg?.showAlert?.("✅ Оплата прошла! Опция сразу открыта.");
         } else {
-          window.open(data.invoiceLink, "_blank");
+          statusEl.textContent = "Оплата не завершена.";
         }
-      } catch (err) {
-        showToast("Ошибка оплаты Stars: " + err.message);
-      }
-    };
+      });
+    } else {
+      const res = await fetch(`${API_BASE}/create-yookassa-payment`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ tariff: pendingPay.tariff, targetId: pendingPay.targetId, userId: myId })
+      });
+      const data = await res.json();
+      if (!data.confirmationUrl) throw new Error(data.detail || "Ошибка ЮKassa");
+      localStorage.setItem("pending_yk_pay", JSON.stringify({ paymentId: data.paymentId, tariff: pendingPay.tariff, targetId: pendingPay.targetId }));
+      statusEl.textContent = "Переходим к оплате по СБП / Карте РФ...";
+      if (tg?.openLink) tg.openLink(data.confirmationUrl);
+      else window.location.href = data.confirmationUrl;
+    }
+  } catch (e) {
+    statusEl.textContent = "❌ " + e.message;
+  }
+};
 
-    // --- ОПЛАТА ЧЕРЕЗ ЮKASSA ---
-    window.payWithYookassa = async function() {
-      if (!pendingPayment) return;
-      const { tariff, targetId } = pendingPayment;
+async function checkPendingYookassa() {
+  const raw = localStorage.getItem("pending_yk_pay");
+  if (!raw) return;
+  try {
+    const saved = JSON.parse(raw);
+    const res = await fetch(`${API_BASE}/check-yookassa-payment/${saved.paymentId}`);
+    const data = await res.json();
+    if (data.status === "succeeded") {
+      localStorage.removeItem("pending_yk_pay");
+      await applyInstantUnlockClient(saved.tariff, saved.targetId);
       closePaymentModal();
-      try {
-        const resp = await fetch(`${BACKEND_URL}/create-yookassa-payment`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ tariff, targetId, userId: currentUser.id })
-        });
-        const data = await resp.json();
-        if (!resp.ok || !data.confirmationUrl) {
-          throw new Error(data.detail || "Ошибка создания платежа ЮKassa");
-        }
-        if (data.paymentId) {
-          localStorage.setItem("pending_yk_payment", JSON.stringify({
-            paymentId: data.paymentId,
-            tariff,
-            targetId
-          }));
-        }
-        if (tg?.openLink) {
-          tg.openLink(data.confirmationUrl);
-        } else {
-          window.location.href = data.confirmationUrl;
-        }
-      } catch (err) {
-        showToast("Ошибка ЮKassa: " + err.message);
-      }
-    };
+      tg?.showAlert?.("✅ Платёж ЮKassa подтверждён! Опция открыта.");
+    }
+  } catch (_) {}
+}
+window.addEventListener("focus", checkPendingYookassa);
+checkPendingYookassa();
 
-    // --- ПРОВЕРКА ВОЗВРАТА ПОСЛЕ ОПЛАТЫ ЮKASSA ---
-    async function checkPendingYookassaPayment() {
-      const raw = localStorage.getItem("pending_yk_payment");
-      if (!raw) return;
-      try {
-        const saved = JSON.parse(raw);
-        const resp = await fetch(`${BACKEND_URL}/check-yookassa-payment/${saved.paymentId}`);
-        if (resp.ok) {
-          const res = await resp.json();
-          if (res.status === "succeeded" || res.paid) {
-            localStorage.removeItem("pending_yk_payment");
-            await applyImmediateUnlock(saved.tariff, saved.targetId);
-            showToast("Оплата через ЮKassa подтверждена! Доступ открыт.");
-          }
-        }
-      } catch (e) {}
+async function loadMyQuiz() {
+  try {
+    const direct = await getDoc(doc(db, "quizzes", myId));
+    if (direct.exists() && Array.isArray(direct.data().questions)) {
+      myQuizData = direct.data().questions;
+      return;
+    }
+    const qSnap = await getDocs(query(collection(db, "quizzes"), where("ownerId", "==", myId)));
+    if (!qSnap.empty && Array.isArray(qSnap.docs[0].data().questions)) {
+      myQuizData = qSnap.docs[0].data().questions;
+    }
+  } catch (_) {}
+}
+
+window.openQuizBuilder = async function() {
+  await loadMyQuiz();
+  const box = document.getElementById("quizBuilderSection");
+  const container = document.getElementById("quizQuestionsContainer");
+  container.innerHTML = myQuizData.map((item, idx) => `
+    <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800 space-y-2">
+      <label class="text-xs font-bold text-amber-300">Вопрос ${idx + 1}</label>
+      <textarea id="q_text_${idx}" rows="2" class="w-full rounded-lg bg-slate-950 border border-slate-700 p-2 text-xs text-white">${esc(item.q)}</textarea>
+      <div class="space-y-1.5">
+        ${item.options.map((opt, oIdx) => `<div class="flex items-center gap-2">
+          <input type="radio" name="q_corr_${idx}" value="${oIdx}" ${Number(item.correct) === oIdx ? "checked" : ""} class="accent-emerald-400 w-4 h-4 shrink-0"/>
+          <input type="text" id="q_opt_${idx}_${oIdx}" value="${esc(opt)}" class="w-full rounded-lg bg-slate-950 border border-slate-700 px-2.5 py-1.5 text-xs text-white"/>
+        </div>`).join("")}
+      </div>
+    </div>
+  `).join("");
+  box.classList.remove("hidden");
+  box.scrollIntoView({ behavior: "smooth" });
+};
+window.closeQuizBuilder = () => document.getElementById("quizBuilderSection").classList.add("hidden");
+
+window.saveMyQuiz = async function() {
+  const btn = document.getElementById("saveQuizBtn");
+  btn.disabled = true; btn.textContent = "⏳ Сохранение...";
+  try {
+    const updated = [];
+    for (let i = 0; i < 10; i++) {
+      const q = document.getElementById(`q_text_${i}`).value.trim() || DEFAULT_QUESTIONS[i].q;
+      const options = [0, 1, 2, 3].map(o => document.getElementById(`q_opt_${i}_${o}`).value.trim() || DEFAULT_QUESTIONS[i].options[o]);
+      const checked = document.querySelector(`input[name="q_corr_${i}"]:checked`);
+      const correct = checked ? Number(checked.value) : 0;
+      updated.push({ q, options, correct });
+    }
+    myQuizData = updated;
+    await setDoc(doc(db, "quizzes", myId), {
+      ownerId: myId,
+      ownerName: myName,
+      questions: updated,
+      updatedAt: serverTimestamp()
+    }, { merge: true });
+    closeQuizBuilder();
+    tg?.showAlert?.("✅ Твой тест из 10 вопросов сохранён!");
+  } catch (e) {
+    tg?.showAlert?.("Ошибка сохранения: " + e.message);
+  } finally {
+    btn.disabled = false; btn.textContent = "💾 Сохранить мой тест";
+  }
+};
+
+if (startParam.startsWith("q_")) {
+  const quizOwnerId = startParam.slice(2);
+  if (quizOwnerId && quizOwnerId !== myId) {
+    switchTab("quiz");
+    startFriendQuiz(quizOwnerId);
+  }
+}
+
+async function startFriendQuiz(ownerId) {
+  const box = document.getElementById("takeQuizBox");
+  const content = document.getElementById("takeQuizContent");
+  box.classList.remove("hidden");
+  const existing = await getDoc(doc(db, "quizzes", ownerId, "results", myId));
+  if (existing.exists()) {
+    const d = existing.data();
+    const pl = getPlanetForScore(d.score);
+    content.innerHTML = `<div class="p-3 rounded-xl bg-slate-900 border border-purple-400/30 space-y-2 text-center">
+      <p class="text-sm font-bold text-white">Ты уже прошёл этот тест: <span class="text-amber-300">${d.score} / 10</span></p>
+      <p class="text-xs text-purple-200">Твоя планета: <b>${pl.name}</b> (${pl.status})</p>
+      <button onclick="openPaymentModal('quiz_retry_50','${ownerId}_${myId}','🔄 Вторая попытка в тесте','99 ₽','50 ⭐')" class="w-full py-2.5 rounded-xl bg-purple-500 text-white font-bold text-xs">🔄 Перепройти тест (99 ₽ / 50 ⭐)</button>
+    </div>`;
+    return;
+  }
+  const qDoc = await getDoc(doc(db, "quizzes", ownerId));
+  const questions = (qDoc.exists() && Array.isArray(qDoc.data().questions)) ? qDoc.data().questions : DEFAULT_QUESTIONS;
+  let step = 0, score = 0;
+
+  function renderStep() {
+    document.getElementById("quizProgressBadge").textContent = `${step + 1} / 10`;
+    const cur = questions[step];
+    content.innerHTML = `<p class="text-sm font-bold text-white">${esc(cur.q)}</p>
+      <div class="space-y-2">${cur.options.map((opt, idx) => `<button data-idx="${idx}" class="ans-btn w-full text-left p-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs text-slate-100">${esc(opt)}</button>`).join("")}</div>`;
+    content.querySelectorAll(".ans-btn").forEach(b => b.onclick = async () => {
+      if (Number(b.dataset.idx) === Number(cur.correct)) score++;
+      step++;
+      if (step < 10) renderStep();
+      else {
+        await setDoc(doc(db, "quizzes", ownerId, "results", myId), { friendId: myId, friendName: myName, score, updatedAtMs: Date.now() });
+        const pl = getPlanetForScore(score);
+        document.getElementById("quizProgressBadge").textContent = "Готово!";
+        content.innerHTML = `<div class="p-4 rounded-xl bg-emerald-500/15 border border-emerald-400/40 text-center space-y-2">
+          <p class="text-base font-extrabold text-white">Результат: ${score} из 10!</p>
+          <p class="text-xs text-amber-300">Ты попал(а) на: <b>${pl.name}</b></p>
+          <p class="text-xs text-slate-300">${pl.desc}</p>
+        </div>`;
+      }
+    });
+  }
+  renderStep();
+}
+
+onSnapshot(collection(db, "quizzes", myId, "results"), snap => {
+  const list = [];
+  snap.forEach(d => {
+    const v = d.data();
+    if (v && v.friendName && typeof v.score === "number") list.push({ id: d.id, ...v });
+  });
+  list.sort((a, b) => b.score - a.score);
+  realResults = list;
+  renderPlanetResultsList();
+  if (window._rebuildSolarPlanets) window._rebuildSolarPlanets();
+});
+
+function renderPlanetResultsList() {
+  const box = document.getElementById("planetResultsList");
+  if (!realResults.length) {
+    box.innerHTML = `<p class="text-center text-xs text-slate-400 py-2">Пока никто из друзей не прошёл твой тест. Нажми «Отправить друзьям» выше!</p>`;
+    return;
+  }
+  box.innerHTML = realResults.map(r => {
+    const pl = getPlanetForScore(r.score);
+    return `<div class="p-2.5 rounded-xl bg-slate-900/90 border border-slate-800 flex items-center justify-between text-xs">
+      <div><p class="font-bold text-white">${esc(r.friendName)} <span class="text-amber-300">(${r.score}/10)</span></p><p class="text-[11px] text-slate-400">${pl.name} • ${pl.status}</p></div>
+      <button onclick="openPlanetModal('${pl.key}')" class="px-2.5 py-1 rounded-lg bg-slate-800 text-amber-300 text-[11px] font-semibold">Описание</button>
+    </div>`;
+  }).join("");
+}
+
+window.openPlanetModal = function(key) {
+  const pl = PLANETS_META.find(p => p.key === key) || PLANETS_META[0];
+  const friends = realResults.filter(r => getPlanetForScore(r.score).key === key);
+  document.getElementById("planetModalTitle").textContent = pl.name;
+  document.getElementById("planetModalSubtitle").textContent = pl.status;
+  document.getElementById("planetModalDesc").textContent = pl.desc;
+  document.getElementById("planetModalFriends").innerHTML = friends.length
+    ? friends.map(f => `<div class="p-2.5 rounded-xl bg-slate-900 border border-amber-400/30 text-xs"><b class="text-amber-300">${esc(f.friendName)}</b> — ответил(а) на <b>${f.score} из 10</b></div>`).join("")
+    : `<p class="text-xs text-slate-400">На этой планете пока никого нет.</p>`;
+  document.getElementById("planetInfoModal").classList.remove("hidden");
+};
+
+function makePlanetTexture(type, baseHex) {
+  const c = document.createElement("canvas");
+  c.width = 256; c.height = 128;
+  const ctx = c.getContext("2d");
+  ctx.fillStyle = "#" + baseHex.toString(16).padStart(6, "0");
+  ctx.fillRect(0, 0, 256, 128);
+  for (let i = 0; i < 45; i++) {
+    ctx.fillStyle = i % 2 === 0 ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)";
+    if (type === "jupiter" || type === "saturn" || type === "venus") {
+      ctx.fillRect(0, (i * 7) % 128, 256, 3 + (i % 4));
+    } else if (type === "earth") {
+      ctx.fillStyle = i % 3 === 0 ? "rgba(255,255,255,0.35)" : "rgba(34,197,94,0.55)";
+      ctx.beginPath(); ctx.arc((i * 37) % 256, (i * 23) % 128, 8 + (i % 14), 0, Math.PI * 2); ctx.fill();
+    } else {
+      ctx.beginPath(); ctx.arc((i * 29) % 256, (i * 19) % 128, 3 + (i % 9), 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  if (type === "jupiter") {
+    ctx.fillStyle = "rgba(220,38,38,0.65)";
+    ctx.beginPath(); ctx.ellipse(160, 78, 18, 10, 0, 0, Math.PI * 2); ctx.fill();
+  }
+  return new THREE.CanvasTexture(c);
+}
+
+function initSolarSystem() {
+  window._solarInit = true;
+  const container = document.getElementById("solarContainer");
+  const labelsLayer = document.getElementById("planetLabelsLayer");
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(48, container.clientWidth / container.clientHeight, 0.1, 500);
+  camera.position.set(0, 22, 34);
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  renderer.setSize(container.clientWidth, container.clientHeight);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  container.appendChild(renderer.domElement);
+
+  const controls = new THREE.OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true;
+  controls.minDistance = 8;
+  controls.maxDistance = 65;
+
+  const starGeo = new THREE.BufferGeometry();
+  const starPos = new Float32Array(1500 * 3);
+  for (let i = 0; i < 4500; i++) starPos[i] = (Math.random() - 0.5) * 260;
+  starGeo.setAttribute("position", new THREE.BufferAttribute(starPos, 3));
+  scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 0.35 })));
+
+  scene.add(new THREE.AmbientLight(0x475569, 1.3));
+  const sunLight = new THREE.PointLight(0xffdd88, 2.6, 120);
+  scene.add(sunLight);
+
+  const sunMesh = new THREE.Mesh(
+    new THREE.SphereGeometry(2.3, 32, 32),
+    new THREE.MeshBasicMaterial({ map: makePlanetTexture("sun", 0xff9900) })
+  );
+  sunMesh.userData = { planetKey: "sun" };
+  scene.add(sunMesh);
+
+  const glowMesh = new THREE.Mesh(
+    new THREE.SphereGeometry(2.9, 32, 32),
+    new THREE.MeshBasicMaterial({ color: 0xffaa00, transparent: true, opacity: 0.25 })
+  );
+  scene.add(glowMesh);
+
+  const comets = [];
+  for (let i = 0; i < 3; i++) {
+    const cm = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 8), new THREE.MeshBasicMaterial({ color: 0x7dd3fc }));
+    cm.userData = { angle: i * 2.1, dist: 25 + i * 4, speed: 0.015 + i * 0.004, yOff: (i - 1) * 5 };
+    scene.add(cm);
+    comets.push(cm);
+  }
+
+  let clickableMeshes = [sunMesh];
+  let planetEntries = [];
+
+  window._rebuildSolarPlanets = function() {
+    planetEntries.forEach(p => { scene.remove(p.group); if (p.labelEl) p.labelEl.remove(); });
+    planetEntries = [];
+    clickableMeshes = [sunMesh];
+    labelsLayer.innerHTML = "";
+
+    const sunFriends = realResults.filter(r => r.score >= 10);
+    if (sunFriends.length) {
+      const lbl = document.createElement("div");
+      lbl.className = "planet-label";
+      lbl.textContent = "☀️ " + sunFriends.map(f => f.friendName).join(", ");
+      labelsLayer.appendChild(lbl);
+      planetEntries.push({ mesh: sunMesh, group: new THREE.Group(), labelEl: lbl, orbit: 0, speed: 0, angle: 0 });
     }
 
-    document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState === "visible") {
-        checkPendingYookassaPayment();
+    PLANETS_META.slice(1).forEach((pl, idx) => {
+      const ringGeo = new THREE.RingGeometry(pl.radius - 0.04, pl.radius + 0.04, 64);
+      const ringMat = new THREE.MeshBasicMaterial({ color: 0x334155, side: THREE.DoubleSide, transparent: true, opacity: 0.45 });
+      const orbitRing = new THREE.Mesh(ringGeo, ringMat);
+      orbitRing.rotation.x = Math.PI / 2;
+
+      const mesh = new THREE.Mesh(
+        new THREE.SphereGeometry(pl.size, 24, 24),
+        new THREE.MeshStandardMaterial({ map: makePlanetTexture(pl.key, pl.color), roughness: 0.75 })
+      );
+      mesh.userData = { planetKey: pl.key };
+      clickableMeshes.push(mesh);
+
+      const group = new THREE.Group();
+      group.add(orbitRing);
+      group.add(mesh);
+
+      if (pl.ring) {
+        const satRing = new THREE.Mesh(
+          new THREE.RingGeometry(pl.size * 1.35, pl.size * 2.1, 32),
+          new THREE.MeshBasicMaterial({ color: 0xfde68a, side: THREE.DoubleSide, transparent: true, opacity: 0.65 })
+        );
+        satRing.rotation.x = Math.PI / 2.4;
+        mesh.add(satRing);
+      }
+
+      const friendsOnPlanet = realResults.filter(r => getPlanetForScore(r.score).key === pl.key);
+      let lbl = null;
+      if (friendsOnPlanet.length) {
+        lbl = document.createElement("div");
+        lbl.className = "planet-label";
+        lbl.textContent = friendsOnPlanet.map(f => `${f.friendName} (${f.score})`).join(", ");
+        labelsLayer.appendChild(lbl);
+      }
+
+      scene.add(group);
+      planetEntries.push({
+        mesh, group, labelEl: lbl,
+        orbit: pl.radius,
+        speed: 0.006 - idx * 0.0005,
+        angle: idx * 1.1
+      });
+    });
+  };
+
+  window._rebuildSolarPlanets();
+
+  const raycaster = new THREE.Raycaster();
+  const pointer = new THREE.Vector2();
+  renderer.domElement.addEventListener("pointerup", (e) => {
+    const rect = renderer.domElement.getBoundingClientRect();
+    pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    raycaster.setFromCamera(pointer, camera);
+    const hits = raycaster.intersectObjects(clickableMeshes, false);
+    if (hits.length && hits[0].object.userData.planetKey) {
+      openPlanetModal(hits[0].object.userData.planetKey);
+    }
+  });
+
+  window.addEventListener("resize", () => {
+    if (!container.clientWidth) return;
+    camera.aspect = container.clientWidth / container.clientHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(container.clientWidth, container.clientHeight);
+  });
+
+  function animate() {
+    requestAnimationFrame(animate);
+    sunMesh.rotation.y += 0.004;
+    glowMesh.scale.setScalar(1 + Math.sin(Date.now() * 0.003) * 0.05);
+
+    comets.forEach(cm => {
+      cm.userData.angle += cm.userData.speed;
+      cm.position.set(Math.cos(cm.userData.angle) * cm.userData.dist, cm.userData.yOff, Math.sin(cm.userData.angle) * cm.userData.dist);
+    });
+
+    planetEntries.forEach(p => {
+      if (p.orbit > 0) {
+        p.angle += p.speed;
+        p.mesh.position.set(Math.cos(p.angle) * p.orbit, 0, Math.sin(p.angle) * p.orbit);
+        p.mesh.rotation.y += 0.015;
+      }
+      if (p.labelEl) {
+        const v = new THREE.Vector3();
+        p.mesh.getWorldPosition(v);
+        v.project(camera);
+        if (v.z < 1) {
+          p.labelEl.style.display = "block";
+          p.labelEl.style.left = `${(v.x * 0.5 + 0.5) * container.clientWidth}px`;
+          p.labelEl.style.top = `${(-v.y * 0.5 + 0.5) * container.clientHeight}px`;
+        } else {
+          p.labelEl.style.display = "none";
+        }
       }
     });
 
-    // --- ОТПРАВКА АНОНИМНОГО ПИСЬМА ---
-    window.sendAnonymousMessage = async function() {
-      const input = document.getElementById("secretInput");
-      const text = input.value.trim();
-      if (!text) {
-        showToast("Напиши текст письма!");
-        return;
-      }
-      if (!targetRecipientId) {
-        showToast("Открой личную ссылку друга, чтобы отправить ему письмо.");
-        return;
-      }
-      const isFrozen = document.getElementById("optFrozen").checked;
-      const isGolden = document.getElementById("optGolden").checked;
-      const btn = document.getElementById("sendMsgBtn");
-      btn.disabled = true;
-      btn.textContent = "Отправка... ⏳";
-      try {
-        const deviceInfo = /iPhone|iPad/i.test(navigator.userAgent) ? "iPhone / iOS"
-          : /Android/i.test(navigator.userAgent) ? "Android"
-          : "Компьютер / Web";
-        const docRef = await addDoc(collection(db, "messages"), {
-          recipientId: String(targetRecipientId),
-          senderId: currentUser.id,
-          senderName: currentUser.firstName,
-          senderUsername: currentUser.username,
-          text,
-          isFrozen,
-          unfrozen: !isFrozen,
-          isGolden,
-          device: deviceInfo,
-          createdAt: serverTimestamp(),
-          createdAtMs: Date.now(),
-          expiresAt: isFrozen ? Date.now() + 24 * 3600 * 1000 : null
-        });
-
-        // Уведомляем бота сразу
-        fetch(`${BACKEND_URL}/notify-new-message`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            messageId: docRef.id,
-            recipientId: String(targetRecipientId),
-            isGolden,
-            isFrozen
-          })
-        }).catch(() => {});
-
-        input.value = "";
-        document.getElementById("optFrozen").checked = false;
-        document.getElementById("optGolden").checked = false;
-
-        if (isGolden) {
-          openPaymentModal("golden_envelope_15", docRef.id);
-        } else {
-          showToast("Тайное письмо успешно отправлено!");
-        }
-      } catch (e) {
-        showToast("Ошибка отправки: " + e.message);
-      } finally {
-        btn.disabled = false;
-        btn.textContent = "Отправить анонимно";
-      }
-    };
-
-    // --- РАСКРЫТИЕ МЕНЮ ПОДСКАЗОК ---
-    window.toggleHintsMenu = function(msgId) {
-      const el = document.getElementById(`hintsMenu_${msgId}`);
-      if (el) el.classList.toggle("hidden");
-    };
-
-    // --- ПОДПИСКА НА ВХОДЯЩИЕ ПИСЬМА ---
-    function listenIncomingMessages() {
-      const q = query(collection(db, "messages"), where("recipientId", "==", currentUser.id));
-      onSnapshot(q, (snap) => {
-        const items = [];
-        snap.forEach(d => items.push({ id: d.id, ...d.data() }));
-        items.sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
-
-        document.getElementById("msgCount").textContent = items.length;
-        const container = document.getElementById("messagesList");
-
-        if (items.length === 0) {
-          container.innerHTML = `<div class="glass rounded-2xl p-6 text-center text-xs text-slate-400">
-            Пока нет писем. Поделись своей ссылкой в сторис или чате, чтобы получить первые тайные послания! 🎄
-          </div>`;
-          return;
-        }
-
-        container.innerHTML = items.map(m => {
-          const lockedFrozen = m.isFrozen && !m.unfrozen;
-          const cardClass = m.isGolden ? "golden-card" : "glass";
-          const dateStr = m.createdAtMs
-            ? new Date(m.createdAtMs).toLocaleString("ru-RU", {
-                day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"
-              })
-            : "Сегодня";
-
-          const firstLetters = (m.senderName || "Аноним").slice(0, 2) + "***";
-          const fullSender = m.hasShield
-            ? "Отправитель защищён Абсолютным щитом"
-            : `${escapeHtml(m.senderName || "Аноним")} ${m.senderUsername ? `(@${escapeHtml(m.senderUsername)})` : ""}`;
-
-          let unlockedBlock = "";
-          if (m.unlockedTime || m.unlockedMeta || m.unlockedLetters || m.unlockedFull) {
-            unlockedBlock = `<div class="mt-2.5 p-2.5 rounded-xl bg-emerald-950/50 border border-emerald-500/35 text-xs space-y-1 text-emerald-200">
-              ${(m.unlockedTime || m.unlockedMeta || m.unlockedFull) ? `<div>🕒 Время отправки: <b>${dateStr}</b></div>` : ""}
-              ${(m.unlockedMeta || m.unlockedFull) ? `<div>Устройство: <b>${escapeHtml(m.device || "Смартфон")}</b></div>` : ""}
-              ${(m.unlockedLetters && !m.unlockedFull) ? `<div>Первые буквы имени: <b>${escapeHtml(firstLetters)}</b></div>` : ""}
-              ${m.unlockedFull ? `<div>Отправитель: <b>${fullSender}</b></div>` : ""}
-            </div>`;
-          }
-
-          const bodyHtml = lockedFrozen
-            ? `<div class="p-3.5 rounded-xl bg-cyan-950/50 border border-cyan-400/40 text-center space-y-2.5">
-                <p class="text-xs text-cyan-200 font-semibold">
-                  ❄️ Письмо заморожено и сгорит через 24 часа!
-                </p>
-                <button onclick="openPaymentModal('unfreeze_10', '${m.id}')"
-                  class="w-full py-2.5 rounded-xl bg-gradient-to-r from-cyan-400 to-blue-500 text-slate-950 font-extrabold text-xs shadow">
-                  Разморозить и прочитать (29 ₽ / 10 ⭐)
-                </button>
-              </div>`
-            : `<p class="msg-text text-sm text-slate-100 leading-relaxed">${escapeHtml(m.text)}</p>`;
-
-          return `
-            <article class="${cardClass} rounded-2xl p-4 space-y-2.5">
-              <div class="flex items-center justify-between text-[11px] text-slate-400">
-                <span>${m.isGolden ? "✨ Золотое письмо" : "✉️ Тайное послание"}</span>
-                <span>${dateStr}</span>
-              </div>
-              ${bodyHtml}
-              ${unlockedBlock}
-              <div class="pt-1">
-                <button onclick="toggleHintsMenu('${m.id}')"
-                  class="w-full py-2 px-3 rounded-xl bg-slate-900/90 border border-slate-700/80 text-xs font-bold text-amber-300 flex items-center justify-between">
-                  <span>🔍 Узнать, кто написал / Действия</span>
-                  <span>▾</span>
-                </button>
-                <div id="hintsMenu_${m.id}" class="hidden mt-2 space-y-2 pt-1">
-                  <button onclick="openPaymentModal('roulette_spin', '${m.id}')"
-                    class="w-full py-2.5 px-3 rounded-xl roulette-glow text-white font-extrabold text-xs flex items-center justify-between shadow-lg">
-                    <span>🎲 РУЛЕТКА УДАЧИ (случайная подсказка)</span>
-                    <span>39 ₽ / 15 ⭐</span>
-                  </button>
-                  <button onclick="openPaymentModal('time_5', '${m.id}')"
-                    class="w-full py-2 px-3 rounded-xl bg-slate-800/90 hover:bg-slate-800 text-xs text-slate-200 flex justify-between">
-                    <span>🕒 Узнать точное время</span>
-                    <span class="text-amber-300 font-bold">19 ₽ / 5 ⭐</span>
-                  </button>
-                  <button onclick="openPaymentModal('time_meta_10', '${m.id}')"
-                    class="w-full py-2 px-3 rounded-xl bg-slate-800/90 hover:bg-slate-800 text-xs text-slate-200 flex justify-between">
-                    <span>Время + модель устройства</span>
-                    <span class="text-amber-300 font-bold">29 ₽ / 10 ⭐</span>
-                  </button>
-                  <button onclick="openPaymentModal('letter_25', '${m.id}')"
-                    class="w-full py-2 px-3 rounded-xl bg-slate-800/90 hover:bg-slate-800 text-xs text-slate-200 flex justify-between">
-                    <span>Первые 2 буквы имени</span>
-                    <span class="text-amber-300 font-bold">59 ₽ / 25 ⭐</span>
-                  </button>
-                  <button onclick="openPaymentModal('full_100', '${m.id}')"
-                    class="w-full py-2 px-3 rounded-xl bg-amber-500/20 border border-amber-400/40 text-xs text-amber-200 font-bold flex justify-between">
-                    <span>🔓 Полное раскрытие автора</span>
-                    <span>199 ₽ / 100 ⭐</span>
-                  </button>
-                </div>
-              </div>
-            </article>
-          `;
-        }).join("");
-      });
-    }
-
-    // --- КОНСТРУКТОР И РЕДАКТИРОВАНИЕ ТЕСТА ---
-    let myQuestions = JSON.parse(JSON.stringify(DEFAULT_QUESTIONS));
-
-    async function loadMyQuizData() {
-      try {
-        const directSnap = await getDoc(doc(db, "quizzes", currentUser.id));
-        if (directSnap.exists()
-          && Array.isArray(directSnap.data().questions)
-          && directSnap.data().questions.length > 0) {
-          myQuestions = directSnap.data().questions;
-          return;
-        }
-        const qSnap = await getDocs(
-          query(collection(db, "quizzes"), where("ownerId", "==", currentUser.id))
-        );
-        qSnap.forEach(d => {
-          const data = d.data();
-          if (Array.isArray(data.questions) && data.questions.length > 0) {
-            myQuestions = data.questions;
-          }
-        });
-      } catch (e) {}
-    }
-
-    function renderQuizBuilder() {
-      const container = document.getElementById("quizQuestionsEditor");
-      container.innerHTML = myQuestions.map((item, qIdx) => `
-        <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800 space-y-2.5">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-extrabold text-amber-300">Вопрос ${qIdx + 1} из 10</span>
-            <span class="text-[10px] text-slate-400">Отметь свой ответ точкой</span>
-          </div>
-          <textarea rows="2" onchange="updateQuestionText(${qIdx}, this.value)"
-            class="w-full rounded-lg bg-slate-950 border border-slate-700 p-2 text-xs text-white">${escapeHtml(item.q)}</textarea>
-          <div class="space-y-1.5">
-            ${item.options.map((opt, oIdx) => `
-              <div class="flex items-center gap-2">
-                <input type="radio" name="correct_${qIdx}" ${item.correct === oIdx ? "checked" : ""}
-                  onchange="updateQuestionCorrect(${qIdx}, ${oIdx})"
-                  class="accent-emerald-400 w-4 h-4 shrink-0" />
-                <input type="text" value="${escapeHtml(opt)}"
-                  onchange="updateQuestionOption(${qIdx}, ${oIdx}, this.value)"
-                  class="w-full rounded-lg bg-slate-950 border border-slate-800 px-2.5 py-1.5 text-xs text-slate-200" />
-              </div>
-            `).join("")}
-          </div>
-        </div>
-      `).join("");
-    }
-
-    window.updateQuestionText = (qIdx, val) => {
-      myQuestions[qIdx].q = val.trim() || DEFAULT_QUESTIONS[qIdx].q;
-    };
-    window.updateQuestionOption = (qIdx, oIdx, val) => {
-      myQuestions[qIdx].options[oIdx] = val.trim() || DEFAULT_QUESTIONS[qIdx].options[oIdx];
-    };
-    window.updateQuestionCorrect = (qIdx, oIdx) => {
-      myQuestions[qIdx].correct = oIdx;
-    };
-
-    window.openQuizBuilder = async function() {
-      await loadMyQuizData();
-      renderQuizBuilder();
-      const sec = document.getElementById("quizBuilderSection");
-      sec.classList.remove("hidden");
-      sec.scrollIntoView({ behavior: "smooth", block: "start" });
-    };
-
-    window.closeQuizBuilder = function() {
-      document.getElementById("quizBuilderSection").classList.add("hidden");
-    };
-
-    window.saveMyQuiz = async function() {
-      try {
-        await setDoc(doc(db, "quizzes", currentUser.id), {
-          ownerId: currentUser.id,
-          ownerName: currentUser.firstName,
-          questions: myQuestions,
-          updatedAt: serverTimestamp()
-        }, { merge: true });
-        showToast("Тест сохранён!");
-        document.getElementById("quizBuilderSection").classList.add("hidden");
-      } catch (e) {
-        showToast("Ошибка сохранения: " + e.message);
-      }
-    };
-
-    // --- ПРОХОЖДЕНИЕ ЧУЖОГО ТЕСТА ---
-    let friendQuizQuestions = [];
-    let friendQuizOwner = "";
-    let friendQuizAnswers = [];
-
-    async function loadFriendQuiz(ownerId, isRetry = false) {
-      friendQuizOwner = ownerId;
-      try {
-        let snap = await getDoc(doc(db, "quizzes", ownerId));
-        if (!snap.exists()) {
-          const qSnap = await getDocs(
-            query(collection(db, "quizzes"), where("ownerId", "==", ownerId))
-          );
-          qSnap.forEach(d => { if (!snap.exists()) snap = d; });
-        }
-        if (!snap.exists()) {
-          showToast("Тест не найден.");
-          return;
-        }
-        const data = snap.data();
-        friendQuizQuestions = Array.isArray(data.questions) && data.questions.length
-          ? data.questions
-          : JSON.parse(JSON.stringify(DEFAULT_QUESTIONS));
-        friendQuizAnswers = new Array(friendQuizQuestions.length).fill(-1);
-        document.getElementById("friendQuizSection").classList.remove("hidden");
-        document.getElementById("quizResultSection").classList.add("hidden");
-        renderFriendQuiz();
-      } catch (e) {
-        showToast("Ошибка загрузки теста: " + e.message);
-      }
-    }
-
-    function renderFriendQuiz() {
-      const body = document.getElementById("friendQuizBody");
-      body.innerHTML = friendQuizQuestions.map((item, qIdx) => `
-        <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800 space-y-2">
-          <div class="text-xs font-bold text-slate-200">${qIdx + 1}. ${escapeHtml(item.q)}</div>
-          <div class="space-y-1.5">
-            ${item.options.map((opt, oIdx) => `
-              <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
-                <input type="radio" name="friend_${qIdx}" value="${oIdx}"
-                  onchange="setFriendAnswer(${qIdx}, ${oIdx})"
-                  class="accent-amber-400 w-4 h-4 shrink-0" />
-                <span>${escapeHtml(opt)}</span>
-              </label>
-            `).join("")}
-          </div>
-        </div>
-      `).join("") + `
-        <button onclick="submitFriendQuiz()"
-          class="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 font-extrabold text-sm">
-          Узнать мою планету 🪐
-        </button>
-      `;
-    }
-
-    window.setFriendAnswer = (qIdx, oIdx) => {
-      friendQuizAnswers[qIdx] = oIdx;
-    };
-
-    window.submitFriendQuiz = async function() {
-      if (friendQuizAnswers.some(a => a < 0)) {
-        showToast("Ответь на все вопросы!");
-        return;
-      }
-      let score = 0;
-      friendQuizQuestions.forEach((item, i) => {
-        if (friendQuizAnswers[i] === item.correct) score++;
-      });
-      const tier = getTierByScore(score);
-
-      document.getElementById("quizResultSection").classList.remove("hidden");
-      document.getElementById("quizResultPlanet").textContent = `${tier.name} — ${score}/10`;
-      document.getElementById("quizResultRole").textContent = tier.role;
-      document.getElementById("quizResultDesc").textContent = tier.desc;
-
-      try {
-        await setDoc(doc(db, "quizzes", friendQuizOwner, "results", currentUser.id), {
-          userId: currentUser.id,
-          name: currentUser.firstName,
-          username: currentUser.username,
-          score,
-          planet: tier.name,
-          role: tier.role,
-          answers: friendQuizAnswers,
-          createdAt: serverTimestamp()
-        }, { merge: true });
-      } catch (e) {}
-
-      document.getElementById("quizResultSection").scrollIntoView({ behavior: "smooth", block: "center" });
-    };
-
-    // --- АНИМАЦИЯ СОЛНЕЧНОЙ СИСТЕМЫ ---
-    const canvas = document.getElementById("solarCanvas");
-    const ctx = canvas.getContext("2d");
-    let solarAngle = 0;
-    let solarRaf = null;
-    let solarActive = false;
-
-    function resizeSolarSystem() {
-      const wrap = document.getElementById("solarWrap");
-      if (!wrap || !canvas) return;
-      const dpr = window.devicePixelRatio || 1;
-      const w = wrap.clientWidth;
-      const h = wrap.clientHeight;
-      canvas.width = w * dpr;
-      canvas.height = h * dpr;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      drawSolarSystem(w, h);
-    }
-
-    function drawSolarSystem(w, h) {
-      if (!ctx) return;
-      ctx.clearRect(0, 0, w, h);
-      const cx = w / 2;
-      const cy = h / 2;
-      const maxOrbit = 22.5;
-      const scale = (Math.min(w, h) / 2 - 14) / maxOrbit;
-
-      // Орбиты
-      PLANET_TIERS.forEach(tier => {
-        if (tier.orbit === 0) return;
-        ctx.beginPath();
-        ctx.strokeStyle = "rgba(148, 163, 184, 0.16)";
-        ctx.lineWidth = 1;
-        ctx.arc(cx, cy, tier.orbit * scale, 0, Math.PI * 2);
-        ctx.stroke();
-      });
-
-      // Солнце
-      const sun = PLANET_TIERS.find(t => t.key === "sun");
-      if (sun) {
-        const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, sun.radius * scale * 2.4);
-        g.addColorStop(0, "rgba(253, 224, 71, 0.95)");
-        g.addColorStop(0.45, "rgba(251, 146, 60, 0.55)");
-        g.addColorStop(1, "rgba(251, 146, 60, 0)");
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.arc(cx, cy, sun.radius * scale * 2.4, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      // Планеты
-      const colors = {
-        mercury: "#a8a29e", venus: "#fbbf24", earth: "#38bdf8", mars: "#f87171",
-        jupiter: "#f59e0b", saturn: "#eab308", uranus: "#67e8f9", neptune: "#818cf8"
-      };
-
-      PLANET_TIERS.forEach(tier => {
-        if (tier.orbit === 0) return;
-        const angle = solarAngle * tier.speed * 120 + tier.orbit;
-        const x = cx + Math.cos(angle) * tier.orbit * scale;
-        const y = cy + Math.sin(angle) * tier.orbit * scale;
-        const r = Math.max(3, tier.radius * scale * 0.9);
-
-        ctx.beginPath();
-        ctx.fillStyle = colors[tier.key] || "#94a3b8";
-        ctx.shadowColor = colors[tier.key] || "#94a3b8";
-        ctx.shadowBlur = 10;
-        ctx.arc(x, y, r, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.shadowBlur = 0;
-
-        if (tier.key === "saturn") {
-          ctx.beginPath();
-          ctx.strokeStyle = "rgba(234, 179, 8, 0.7)";
-          ctx.lineWidth = 1.5;
-          ctx.ellipse(x, y, r * 1.8, r * 0.6, 0.5, 0, Math.PI * 2);
-          ctx.stroke();
-        }
-      });
-    }
-
-    function solarLoop() {
-      if (!solarActive) return;
-      solarAngle += 0.016;
-      const wrap = document.getElementById("solarWrap");
-      if (wrap) drawSolarSystem(wrap.clientWidth, wrap.clientHeight);
-      solarRaf = requestAnimationFrame(solarLoop);
-    }
-
-    function startSolar() {
-      if (solarActive) return;
-      solarActive = true;
-      solarLoop();
-    }
-
-    function stopSolar() {
-      solarActive = false;
-      if (solarRaf) cancelAnimationFrame(solarRaf);
-    }
-
-    // --- ИНИЦИАЛИЗАЦИЯ ---
-    function init() {
-      listenIncomingMessages();
-
-      if (targetRecipientId) {
-        showToast("Тебе открыта ссылка друга. Напиши ему анонимное письмо!");
-      }
-
-      if (targetQuizOwnerId) {
-        switchTab("quiz");
-        loadFriendQuiz(targetQuizOwnerId);
-      }
-
-      window.addEventListener("resize", resizeSolarSystem);
-      resizeSolarSystem();
-      startSolar();
-
-      document.addEventListener("visibilitychange", () => {
-        if (document.visibilityState === "visible") {
-          checkPendingYookassaPayment();
-          resizeSolarSystem();
-        }
-      });
-    }
-
-    init();
-  </script>
+    controls.update();
+    renderer.render(scene, camera);
+  }
+  animate();
+}
+</script>
 </body>
 </html>
