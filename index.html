@@ -827,25 +827,31 @@ window._initSolarSystem = function() {
       const orbitRing = new THREE.Mesh(ringGeo, ringMat);
       orbitRing.rotation.x = Math.PI / 2;
 
-      const mesh = new THREE.Mesh(
-        new THREE.SphereGeometry(pl.size, 24, 24),
-        new THREE.MeshStandardMaterial({ map: makePlanetTexture(pl.key, pl.color), roughness: 0.75 })
+       const FALLBACK_SIZES = [0.42, 0.58, 0.65, 0.52, 1.05, 0.92, 0.72, 0.70];
+    const FALLBACK_COLORS = ["#a8a29e", "#fbbf24", "#38bdf8", "#f87171", "#f59e0b", "#fde047", "#22d3ee", "#6366f1"];
+    const pSize = Number(pl.size) || FALLBACK_SIZES[idx] || 0.6;
+    const pColor = pl.color || FALLBACK_COLORS[idx] || "#60a5fa";
+
+    const mesh = new THREE.Mesh(
+      new THREE.SphereGeometry(pSize, 24, 24),
+      new THREE.MeshStandardMaterial({ map: makePlanetTexture(pl.key, pColor), roughness: 0.75 })
+    );
+    mesh.userData = { planetKey: pl.key };
+    clickableMeshes.push(mesh);
+
+    const group = new THREE.Group();
+    group.add(orbitRing);
+
+    if (pl.ring || pl.key === "saturn") {
+      const satRing = new THREE.Mesh(
+        new THREE.RingGeometry(pSize * 1.35, pSize * 2.1, 32),
+        new THREE.MeshBasicMaterial({ color: 0xfde68a, side: THREE.DoubleSide, transparent: true, opacity: 0.7 })
       );
-      mesh.userData = { planetKey: pl.key };
-      clickableMeshes.push(mesh);
+      satRing.rotation.x = Math.PI / 2.4;
+      mesh.add(satRing);
+    }
 
-      const group = new THREE.Group();
-      group.add(orbitRing);
-      group.add(mesh);
-
-      if (pl.ring) {
-        const satRing = new THREE.Mesh(
-          new THREE.RingGeometry(pl.size * 1.35, pl.size * 2.1, 32),
-          new THREE.MeshBasicMaterial({ color: 0xfde68a, side: THREE.DoubleSide, transparent: true, opacity: 0.65 })
-        );
-        satRing.rotation.x = Math.PI / 2.4;
-        mesh.add(satRing);
-      }
+ 
 
       const friendsOnPlanet = realResults.filter(r => getPlanetForScore(r.score).key === pl.key);
       let lbl = null;
@@ -859,7 +865,8 @@ window._initSolarSystem = function() {
       scene.add(group);
       planetEntries.push({
         mesh, group, labelEl: lbl,
-        orbit: pl.radius,
+              orbit: orbitR,
+
         speed: 0.006 - idx * 0.0005,
         angle: idx * 1.1
       });
