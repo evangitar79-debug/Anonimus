@@ -310,17 +310,18 @@ let realResults = [];
 let pendingPay = null;
 
 function getStartParam() {
-  const urlP = new URLSearchParams(window.location.search).get("tgWebAppStartParam") || new URLSearchParams(window.location.search).get("start");
-  return tg?.initDataUnsafe?.start_param || urlP || "";
+  const sp = new URLSearchParams(window.location.search);
+  const hashP = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+  return (
+    tg?.initDataUnsafe?.start_param ||
+    sp.get("tgWebAppStartParam") ||
+    sp.get("startapp") ||
+    sp.get("start") ||
+    hashP.get("tgWebAppStartParam") ||
+    ""
+  ).trim();
 }
 
-function getPlanetForScore(score) {
-  return PLANETS_META.find(p => score >= p.min) || PLANETS_META[PLANETS_META.length - 1];
-}
-
-function esc(str) {
-  return String(str || "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
-}
 
 // --- ССЫЛКИ ---
 const myPersonalUrl = `https://t.me/${BOT_USERNAME}?start=u_${myId}`;
