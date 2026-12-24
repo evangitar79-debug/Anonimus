@@ -686,13 +686,19 @@ async function startFriendQuiz(ownerId) {
 onSnapshot(collection(db, "quizzes", myId, "results"), snap => {
   const list = [];
   snap.forEach(d => {
-    const v = d.data();
-    if (v && v.friendName && typeof v.score === "number") list.push({ id: d.id, ...v });
-  });
-  list.sort((a, b) => b.score - a.score);
-  realResults = list;
-  renderPlanetResultsList();
-  if (window._rebuildSolarPlanets) window._rebuildSolarPlanets();
+       const v = d.data();
+   const fname = (v && (v.friendName || v.name)) ? String(v.friendName || v.name).trim() : "";
+   const sc = Number(v?.score);
+   if (fname && !Number.isNaN(sc)) {
+     const safeScore = Math.max(0, Math.min(10, Math.round(sc)));
+     list.push({ id: d.id, ...v, friendName: fname, score: safeScore });
+   }
+ });
+ list.sort((a, b) => b.score - a.score);
+ realResults = list;
+ try { renderPlanetResultsList(); } catch (e) { console.error(e); }
+ try { if (window._rebuildSolarPlanets) window._rebuildSolarPlanets(); } catch (e) { console.error(e); }
+
 });
 
 function renderPlanetResultsList() {
