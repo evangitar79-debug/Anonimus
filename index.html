@@ -821,7 +821,8 @@ window._initSolarSystem = function() {
     }
 
     PLANETS_META.slice(1).forEach((pl, idx) => {
-      const ringGeo = new THREE.RingGeometry(pl.radius - 0.04, pl.radius + 0.04, 64);
+      const orbitR = Number(pl.radius) || (4.2 + idx * 1.95);
+      const ringGeo = new THREE.RingGeometry(orbitR - 0.04, orbitR + 0.04, 64);
       const ringMat = new THREE.MeshBasicMaterial({ color: 0x334155, side: THREE.DoubleSide, transparent: true, opacity: 0.45 });
       const orbitRing = new THREE.Mesh(ringGeo, ringMat);
       orbitRing.rotation.x = Math.PI / 2;
