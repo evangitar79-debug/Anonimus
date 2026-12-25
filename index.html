@@ -841,7 +841,7 @@ window._initSolarSystem = function() {
 
     const group = new THREE.Group();
     group.add(orbitRing);
-
+    group.add(mesh);
     if (pl.ring || pl.key === "saturn") {
       const satRing = new THREE.Mesh(
         new THREE.RingGeometry(pSize * 1.35, pSize * 2.1, 32),
