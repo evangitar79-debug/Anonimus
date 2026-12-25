@@ -310,18 +310,17 @@ let realResults = [];
 let pendingPay = null;
 
 function getStartParam() {
-  const sp = new URLSearchParams(window.location.search);
-  const hashP = new URLSearchParams(window.location.hash.replace(/^#/, ""));
-  return (
-    tg?.initDataUnsafe?.start_param ||
-    sp.get("tgWebAppStartParam") ||
-    sp.get("startapp") ||
-    sp.get("start") ||
-    hashP.get("tgWebAppStartParam") ||
-    ""
-  ).trim();
+  const urlP = new URLSearchParams(window.location.search).get("tgWebAppStartParam") || new URLSearchParams(window.location.search).get("start");
+  return tg?.initDataUnsafe?.start_param || urlP || "";
 }
 
+function getPlanetForScore(score) {
+  return PLANETS_META.find(p => score >= p.min) || PLANETS_META[PLANETS_META.length - 1];
+}
+
+function esc(str) {
+  return String(str || "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+}
 
 // --- ССЫЛКИ ---
 const myPersonalUrl = `https://t.me/${BOT_USERNAME}?start=u_${myId}`;
@@ -559,43 +558,42 @@ async function loadMyQuiz() {
     }
   } catch (_) {}
 }
-const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
 window.openQuizBuilder = async function() {
   const box = document.getElementById("quizBuilderSection");
   const container = document.getElementById("quizQuestionsContainer");
   box.classList.remove("hidden");
-
-  const renderFields = (questionsArr) => {
-    const safeQuestions = Array.from({ length: 10 }, (_, idx) => {
-      const raw = (Array.isArray(questionsArr) && questionsArr[idx]) ? questionsArr[idx] : DEFAULT_QUESTIONS[idx];
-      const qText = raw.q || raw.question || DEFAULT_QUESTIONS[idx].q;
-      let opts = Array.isArray(raw.options) ? raw.options : DEFAULT_QUESTIONS[idx].options;
-      opts = [0, 1, 2, 3].map(o => (opts[o] !== undefined && opts[o] !== null) ? String(opts[o]) : DEFAULT_QUESTIONS[idx].options[o]);
-      const corr = Number.isInteger(Number(raw.correct)) ? Number(raw.correct) : 0;
-      return { q: qText, options: opts, correct: corr };
-    });
-    myQuizData = safeQuestions;
-    container.innerHTML = safeQuestions.map((item, idx) => `
-      <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800 space-y-2">
-        <label class="text-xs font-bold text-amber-300">Вопрос ${idx + 1}</label>
-        <textarea id="q_text_${idx}" rows="2" class="w-full rounded-lg bg-slate-950 border border-slate-700 p-2 text-xs text-white">${esc(item.q)}</textarea>
-        <div class="space-y-1.5">
-          ${item.options.map((opt, oIdx) => `
-            <div class="flex items-center gap-2">
-              <input type="radio" name="q_corr_${idx}" value="${oIdx}" ${item.correct === oIdx ? "checked" : ""} class="accent-emerald-400 w-4 h-4 shrink-0"/>
-              <input type="text" id="q_opt_${idx}_${oIdx}" value="${esc(opt)}" class="w-full rounded-lg bg-slate-950 border border-slate-700 px-2.5 py-1.5 text-xs text-white"/>
-            </div>
-          `).join("")}
-        </div>
-      </div>
-    `).join("");
-  };
-
-  renderFields(myQuizData);
+  container.innerHTML = `<p class="text-xs text-amber-300 text-center py-3">⏳ Загружаем твои вопросы...</p>`;
   box.scrollIntoView({ behavior: "smooth" });
-  loadMyQuiz().then(() => renderFields(myQuizData)).catch(() => {});
-};
 
+  await loadMyQuiz();
+
+  const safeQuestions = Array.from({ length: 10 }, (_, idx) => {
+    const raw = (Array.isArray(myQuizData) && myQuizData[idx]) ? myQuizData[idx] : DEFAULT_QUESTIONS[idx];
+    const qText = raw.q || raw.question || DEFAULT_QUESTIONS[idx].q;
+    let opts = Array.isArray(raw.options) ? raw.options : DEFAULT_QUESTIONS[idx].options;
+    opts = [0, 1, 2, 3].map(o => (opts[o] !== undefined && opts[o] !== null) ? String(opts[o]) : DEFAULT_QUESTIONS[idx].options[o]);
+    const corr = Number.isInteger(Number(raw.correct)) ? Number(raw.correct) : (Number.isInteger(Number(raw.answer)) ? Number(raw.answer) : 0);
+    return { q: qText, options: opts, correct: corr };
+  });
+
+  myQuizData = safeQuestions;
+
+  container.innerHTML = safeQuestions.map((item, idx) => `
+    <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800 space-y-2">
+      <label class="text-xs font-bold text-amber-300">Вопрос ${idx + 1}</label>
+      <textarea id="q_text_${idx}" rows="2" class="w-full rounded-lg bg-slate-950 border border-slate-700 p-2 text-xs text-white">${esc(item.q)}</textarea>
+      <div class="space-y-1.5">
+        ${item.options.map((opt, oIdx) => `
+          <div class="flex items-center gap-2">
+            <input type="radio" name="q_corr_${idx}" value="${oIdx}" ${item.correct === oIdx ? "checked" : ""} class="accent-emerald-400 w-4 h-4 shrink-0"/>
+            <input type="text" id="q_opt_${idx}_${oIdx}" value="${esc(opt)}" class="w-full rounded-lg bg-slate-950 border border-slate-700 px-2.5 py-1.5 text-xs text-white"/>
+          </div>
+        `).join("")}
+      </div>
+    </div>
+  `).join("");
+};
 
 window.saveMyQuiz = async function() {
   const btn = document.getElementById("saveQuizBtn");
@@ -686,19 +684,13 @@ async function startFriendQuiz(ownerId) {
 onSnapshot(collection(db, "quizzes", myId, "results"), snap => {
   const list = [];
   snap.forEach(d => {
-       const v = d.data();
-   const fname = (v && (v.friendName || v.name)) ? String(v.friendName || v.name).trim() : "";
-   const sc = Number(v?.score);
-   if (fname && !Number.isNaN(sc)) {
-     const safeScore = Math.max(0, Math.min(10, Math.round(sc)));
-     list.push({ id: d.id, ...v, friendName: fname, score: safeScore });
-   }
- });
- list.sort((a, b) => b.score - a.score);
- realResults = list;
- try { renderPlanetResultsList(); } catch (e) { console.error(e); }
- try { if (window._rebuildSolarPlanets) window._rebuildSolarPlanets(); } catch (e) { console.error(e); }
-
+    const v = d.data();
+    if (v && v.friendName && typeof v.score === "number") list.push({ id: d.id, ...v });
+  });
+  list.sort((a, b) => b.score - a.score);
+  realResults = list;
+  renderPlanetResultsList();
+  if (window._rebuildSolarPlanets) window._rebuildSolarPlanets();
 });
 
 function renderPlanetResultsList() {
@@ -821,37 +813,30 @@ window._initSolarSystem = function() {
     }
 
     PLANETS_META.slice(1).forEach((pl, idx) => {
-      const orbitR = Number(pl.radius) || (4.2 + idx * 1.95);
-      const ringGeo = new THREE.RingGeometry(orbitR - 0.04, orbitR + 0.04, 64);
+      const ringGeo = new THREE.RingGeometry(pl.radius - 0.04, pl.radius + 0.04, 64);
       const ringMat = new THREE.MeshBasicMaterial({ color: 0x334155, side: THREE.DoubleSide, transparent: true, opacity: 0.45 });
       const orbitRing = new THREE.Mesh(ringGeo, ringMat);
       orbitRing.rotation.x = Math.PI / 2;
 
-       const FALLBACK_SIZES = [0.42, 0.58, 0.65, 0.52, 1.05, 0.92, 0.72, 0.70];
-    const FALLBACK_COLORS = ["#a8a29e", "#fbbf24", "#38bdf8", "#f87171", "#f59e0b", "#fde047", "#22d3ee", "#6366f1"];
-    const pSize = Number(pl.size) || FALLBACK_SIZES[idx] || 0.6;
-    const pColor = pl.color || FALLBACK_COLORS[idx] || "#60a5fa";
-
-    const mesh = new THREE.Mesh(
-      new THREE.SphereGeometry(pSize, 24, 24),
-      new THREE.MeshStandardMaterial({ map: makePlanetTexture(pl.key, pColor), roughness: 0.75 })
-    );
-    mesh.userData = { planetKey: pl.key };
-    clickableMeshes.push(mesh);
-
-    const group = new THREE.Group();
-    group.add(orbitRing);
-    group.add(mesh);
-    if (pl.ring || pl.key === "saturn") {
-      const satRing = new THREE.Mesh(
-        new THREE.RingGeometry(pSize * 1.35, pSize * 2.1, 32),
-        new THREE.MeshBasicMaterial({ color: 0xfde68a, side: THREE.DoubleSide, transparent: true, opacity: 0.7 })
+      const mesh = new THREE.Mesh(
+        new THREE.SphereGeometry(pl.size, 24, 24),
+        new THREE.MeshStandardMaterial({ map: makePlanetTexture(pl.key, pl.color), roughness: 0.75 })
       );
-      satRing.rotation.x = Math.PI / 2.4;
-      mesh.add(satRing);
-    }
+      mesh.userData = { planetKey: pl.key };
+      clickableMeshes.push(mesh);
 
- 
+      const group = new THREE.Group();
+      group.add(orbitRing);
+      group.add(mesh);
+
+      if (pl.ring) {
+        const satRing = new THREE.Mesh(
+          new THREE.RingGeometry(pl.size * 1.35, pl.size * 2.1, 32),
+          new THREE.MeshBasicMaterial({ color: 0xfde68a, side: THREE.DoubleSide, transparent: true, opacity: 0.65 })
+        );
+        satRing.rotation.x = Math.PI / 2.4;
+        mesh.add(satRing);
+      }
 
       const friendsOnPlanet = realResults.filter(r => getPlanetForScore(r.score).key === pl.key);
       let lbl = null;
@@ -865,8 +850,7 @@ window._initSolarSystem = function() {
       scene.add(group);
       planetEntries.push({
         mesh, group, labelEl: lbl,
-              orbit: orbitR,
-
+        orbit: pl.radius,
         speed: 0.006 - idx * 0.0005,
         angle: idx * 1.1
       });
@@ -933,4 +917,3 @@ window._initSolarSystem = function() {
 </script>
 </body>
 </html>
-
